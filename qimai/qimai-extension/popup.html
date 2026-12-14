@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:300px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#fafbfc;color:#1a2e2a;padding:14px}
+.h{display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid #e8edf0;margin-bottom:10px}
+.i{width:24px;height:24px;border-radius:6px;background:linear-gradient(135deg,#14b8a6,#10b981)}
+.t{font-size:13px;font-weight:600;color:#1a2e2a}.s{font-size:10px;color:#9ab0a8}
+.b{padding:10px;border-radius:8px;margin-bottom:8px;font-size:11px;line-height:1.6}
+.ok{background:#f0fdfa;border:1px solid #b8d8d0;color:#14b8a6}
+.w{background:#f0f9ff;border:1px solid #bae6fd;color:#0ea5e9}
+.e{background:#fef3f2;border:1px solid #fecaca;color:#ef4444}
+.btn{display:block;width:100%;padding:8px;border:none;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;margin-top:6px;transition:all 0.2s}
+.bp{background:#14b8a6;color:#fff}
+.bp:hover{opacity:0.9}
+.bs{background:#f7faf9;color:#1a2e2a;border:1px solid #e8edf0}
+.bs:hover{background:#fff;border-color:#b8d8d0}
+.r{display:flex;justify-content:space-between;padding:4px 0;font-size:10px}
+.l{color:#9ab0a8}.v{color:#1a2e2a;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="h"><div class="i"></div><div><div class="t">APP 数据采集助手</div><div class="s">七麦数据 · APP 备案 · 点点数据</div></div></div>
+<div id="sb" class="w">正在检查状态...</div>
+<div id="info" style="display:none">
+  <div class="r"><span class="l">Cookie</span><span class="v" id="cs">✓</span></div>
+  <div class="r"><span class="l">Token</span><span class="v" id="ts">✓</span></div>
+  <div class="r"><span class="l">时间</span><span class="v" id="tm">-</span></div>
+</div>
+<button class="btn bp" id="cap">🔄 从七麦获取凭证</button>
+<button class="btn bs" id="clr">清除凭证</button>
+<script src="popup.js"></script>
+</body>
+</html>

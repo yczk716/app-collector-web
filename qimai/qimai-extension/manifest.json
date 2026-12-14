@@ -1,0 +1,123 @@
+{
+  "manifest_version": 3,
+  "name": "APP 数据采集助手",
+  "version": "2.11.2",
+  "description": "统一完成七麦数据采集、工信部 APP 备案整理与点点数据后台直连采集，全程在浏览器本地运行",
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs",
+    "scripting",
+    "offscreen",
+    "webRequest",
+    "cookies",
+    "notifications"
+  ],
+  "host_permissions": [
+    "*://*.qimai.cn/*",
+    "*://*.miit.gov.cn/*",
+    "*://*.diandian.com/*",
+    "file://*/*",
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "APP 数据采集助手",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "diandian-api-main.js"
+      ],
+      "matches": [
+        "*://*.diandian.com/*"
+      ]
+    },
+    {
+      "resources": [
+        "icon16.png"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*",
+        "file://*/*"
+      ]
+    }
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.qimai.cn/*"
+      ],
+      "js": [
+        "content-qimai.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "*://*.miit.gov.cn/*"
+      ],
+      "js": [
+        "content-beian.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "*://*.miit.gov.cn/*"
+      ],
+      "js": [
+        "beian-runner.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "*://*.diandian.com/*"
+      ],
+      "js": [
+        "diandian-api-main.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "*://*.diandian.com/*"
+      ],
+      "js": [
+        "diandian-api-bridge.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*",
+        "file://*/*"
+      ],
+      "js": [
+        "content-tool.js"
+      ],
+      "run_at": "document_end",
+      "all_frames": true
+    }
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtTkFu7vARCcWpy+TC++/qbrslUvXyvH/2r9XU8akSrm9ZAl87RluXBbQbnTAkrmrScFNikFVPVrbMUzfokZ0Ud2BuTWiIj5Vx8DRKIC/SEhVxKnFs8lOZclBxCOwPHmLPSSMH/vNyOB175ibp2+lrhbVOC7ChBXYHRqFRXCmfv8EOaBfwKL3VYdmdD5Aon7IQ9KCbQvTSw4NQZVGBeuv6CT9cadz0NegkxkaIzk0lcq83TiIIV85am0aQ4cYnjOJ+OKtZmmkY8neZm43y7pgx7194D9GlJtJdTUOiCYD5K+GaQ+ehioJLgqQU2PYmBZvXLTgQ2SHmiCIq/5Bp32q+wIDAQAB"
+}

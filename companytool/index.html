@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-company-tool="1">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APP 备案查询工具</title>
+<meta name="description" content="输入主体名称，自动采集、筛选并下载旗下 APP 备案表格。数据仅保存在本地浏览器。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fustat:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#7c3aed; --bg2:#4f46e5; --bg3:#2563eb; --bg4:#06b6d4;
+    --glass:rgba(255,255,255,.72); --glass-border:rgba(255,255,255,.55);
+    --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+    --accent:#6366f1; --accent-2:#06b6d4;
+    --radius:18px; --shadow:0 8px 32px rgba(31,38,135,.18);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(125deg,#7c3aed,#4f46e5 30%,#2563eb 60%,#06b6d4);
+    background-size:300% 300%; animation:bgflow 22s ease infinite;
+    min-height:100vh; -webkit-font-smoothing:antialiased; line-height:1.55;
+  }
+  @keyframes bgflow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+  .orb{position:fixed;border-radius:50%;filter:blur(70px);opacity:.45;z-index:0;pointer-events:none}
+  .orb.a{width:420px;height:420px;background:#c4b5fd;top:-120px;left:-100px}
+  .orb.b{width:380px;height:380px;background:#67e8f9;bottom:-120px;right:-80px}
+  .wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:42px 22px 80px}
+
+  header.hero{text-align:center;color:#fff;margin-bottom:24px}
+  .badge{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.16);
+    border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(10px);
+    padding:6px 15px;border-radius:999px;font-size:13px;font-weight:500;margin-bottom:18px}
+  .badge .dot{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 10px #34d399}
+  header.hero h1{font-size:clamp(30px,5vw,46px);font-weight:800;letter-spacing:-.5px;text-shadow:0 4px 24px rgba(0,0,0,.18)}
+  header.hero p{margin-top:12px;font-size:15.5px;opacity:.92;max-width:560px;margin-left:auto;margin-right:auto}
+
+  /* 顶部 Tab 切换：数据 / 书签 */
+  .tabs{display:flex;gap:8px;justify-content:center;margin:0 0 22px;flex-wrap:wrap}
+  .tab{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);color:#fff;
+    padding:9px 20px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;transition:.2s;
+    backdrop-filter:blur(8px);display:inline-flex;align-items:center;gap:7px}
+  .tab:hover{background:rgba(255,255,255,.26);transform:translateY(-1px)}
+  .tab.active{background:#fff;color:var(--accent);box-shadow:0 6px 20px rgba(0,0,0,.2)}
+
+  /* 玻璃面板 */
+  .panel{background:var(--glass);backdrop-filter:blur(20px) saturate(160%);
+    -webkit-backdrop-filter:blur(20px) saturate(160%);
+    border:1px solid var(--glass-border);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px}
+
+  /* 顶部导入条（常驻） */
+  .topbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px;
+    background:rgba(99,102,241,.08);border:1px dashed rgba(99,102,241,.25);
+    border-radius:14px;padding:12px 14px}
+  .topbar .label{font-size:13px;color:var(--ink-soft);font-weight:600;margin-right:auto;display:flex;align-items:center;gap:6px}
+  .btn{cursor:pointer;border:none;font-family:inherit;font-size:14px;font-weight:600;
+    padding:9px 16px;border-radius:10px;transition:.18s;display:inline-flex;align-items:center;gap:7px}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;box-shadow:0 6px 18px rgba(99,102,241,.4)}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 9px 24px rgba(99,102,241,.5)}
+  .btn-ghost{background:rgba(255,255,255,.7);color:var(--ink);border:1px solid rgba(15,23,42,.1)}
+  .btn-ghost:hover{background:#fff;transform:translateY(-1px)}
+  .btn-sm{padding:7px 13px;font-size:12.5px;border-radius:9px}
+
+  /* 拖拽区 */
+  .drop{border:2px dashed rgba(99,102,241,.4);border-radius:14px;padding:24px;margin:0 auto 14px;
+    max-width:460px;transition:.2s;background:rgba(99,102,241,.04);text-align:center}
+  .drop.drag{border-color:var(--accent);background:rgba(99,102,241,.14);transform:scale(1.01)}
+
+  /* 空状态 */
+  .empty{text-align:center;padding:40px 22px}
+  .empty .icon{font-size:52px;margin-bottom:10px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.2))}
+  .empty h2{font-size:22px;font-weight:700;margin-bottom:8px}
+  .empty p{color:var(--ink-soft);font-size:14.5px;margin-bottom:20px;max-width:480px;margin-left:auto;margin-right:auto}
+  textarea.paste{width:100%;max-width:520px;min-height:90px;margin:10px auto 0;display:block;
+    border:1px solid rgba(99,102,241,.3);border-radius:12px;padding:12px;font-family:inherit;
+    font-size:13px;resize:vertical;background:rgba(255,255,255,.8);color:var(--ink)}
+
+  /* 统计卡片 */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:22px}
+  .stat{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.6);border-radius:14px;
+    padding:16px 18px;transition:.2s}
+  .stat:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(31,38,135,.12)}
+  .stat .k{font-size:12px;color:var(--ink-soft);font-weight:500;margin-bottom:6px}
+  .stat .v{font-size:24px;font-weight:800;letter-spacing:-.3px;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;
+    background-clip:text;-webkit-text-fill-color:transparent}
+  .stat .sub{font-size:11.5px;color:var(--ink-faint);margin-top:3px}
+
+  /* 工具栏 */
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+  .search{flex:1;min-width:200px;position:relative}
+  .search input{width:100%;border:1px solid rgba(15,23,42,.1);background:rgba(255,255,255,.75);
+    border-radius:12px;padding:11px 14px 11px 38px;font-size:14px;font-family:inherit;color:var(--ink);transition:.18s}
+  .search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.18);background:#fff}
+  .search .si{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--ink-faint);font-size:15px}
+
+  /* 主体切换 */
+  .subject-bar{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:0 0 22px}
+  .chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);color:#fff;
+    padding:8px 16px;border-radius:999px;font-size:13.5px;font-weight:500;cursor:pointer;transition:.2s;
+    backdrop-filter:blur(8px);display:inline-flex;align-items:center;gap:8px}
+  .chip:hover{background:rgba(255,255,255,.26);transform:translateY(-1px)}
+  .chip.active{background:#fff;color:var(--accent);box-shadow:0 6px 20px rgba(0,0,0,.2)}
+  .chip .cnt{background:rgba(0,0,0,.12);border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:700}
+  .chip.active .cnt{background:rgba(99,102,241,.16)}
+  .chip .x{opacity:0;cursor:pointer;font-size:15px;line-height:1;margin-left:2px}
+  .chip:hover .x{opacity:.7}
+  .chip .x:hover{opacity:1;color:#ef4444}
+
+  /* APP 表格 */
+  .table-wrap{background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.65);border-radius:14px;
+    overflow:hidden;box-shadow:0 4px 18px rgba(31,38,135,.08)}
+  .app-table{width:100%;border-collapse:collapse;font-size:14px}
+  .app-table thead{background:linear-gradient(135deg,rgba(99,102,241,.12),rgba(6,182,212,.12))}
+  .app-table th{padding:13px 16px;text-align:left;font-weight:700;color:var(--ink);font-size:13px;
+    border-bottom:1px solid rgba(15,23,42,.08);white-space:nowrap}
+  .app-table td{padding:12px 16px;border-bottom:1px solid rgba(15,23,42,.05);color:var(--ink-soft);vertical-align:middle}
+  .app-table tbody tr:last-child td{border-bottom:none}
+  .app-table tbody tr{transition:.15s}
+  .app-table tbody tr:hover{background:rgba(99,102,241,.05)}
+  .app-table .t-idx{width:60px;text-align:center;color:var(--ink-faint);font-weight:700;font-variant-numeric:tabular-nums}
+  .app-table .t-name{font-weight:600;color:var(--ink);min-width:180px}
+  .app-table .t-time{font-weight:600;color:var(--accent);white-space:nowrap;font-variant-numeric:tabular-nums;min-width:140px}
+  .app-table .t-op{color:var(--ink-soft)}
+  .app-table .t-empty{color:var(--ink-faint);font-style:italic}
+  .noresult{text-align:center;padding:40px;color:var(--ink-soft);font-size:14px}
+
+  /* 书签配置区 */
+  .bm-zone{text-align:center;padding:30px 16px;background:rgba(99,102,241,.06);
+    border:2px dashed rgba(99,102,241,.35);border-radius:14px;margin-bottom:18px}
+  .bm-link{display:inline-flex;align-items:center;gap:10px;cursor:grab;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;
+    padding:16px 32px;border-radius:14px;font-size:16px;font-weight:700;text-decoration:none;
+    box-shadow:0 10px 30px rgba(99,102,241,.45);transition:.18s;user-select:none}
+  .bm-link:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 14px 36px rgba(99,102,241,.55)}
+  .bm-link:active{cursor:grabbing;transform:scale(.98)}
+  .bm-hint{margin-top:16px;font-size:13px;color:var(--ink-soft)}
+  .bm-hint b{color:var(--accent)}
+  .bar-mock{background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;padding:8px 12px;
+    display:flex;align-items:center;gap:10px;margin-top:14px;font-size:13px;overflow-x:auto}
+  .bar-mock .star{color:#eab308}
+  .bar-mock .slot{background:rgba(99,102,241,.12);color:var(--accent);padding:5px 12px;
+    border-radius:7px;font-weight:600;white-space:nowrap;border:1px dashed var(--accent)}
+  .bar-mock .other{color:var(--ink-faint);padding:5px 8px;white-space:nowrap}
+  .steps{counter-reset:s;list-style:none;padding-left:0}
+  .steps li{position:relative;padding:10px 0 10px 38px;font-size:14px;color:var(--ink-soft);border-bottom:1px solid rgba(15,23,42,.06)}
+  .steps li:last-child{border-bottom:none}
+  .steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:9px;
+    width:24px;height:24px;background:rgba(99,102,241,.12);color:var(--accent);border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+  .steps li b{color:var(--ink)}
+  kbd{background:#0f172a;color:#fff;padding:2px 7px;border-radius:5px;font-size:12px;font-family:inherit}
+  .warn-box{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);border-radius:10px;padding:12px 14px;font-size:13px;color:#92400e;margin-top:14px}
+  .sect-h{font-size:18px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:8px;margin-bottom:14px}
+  .sect-h .num{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;
+    width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+  .sect-desc{color:var(--ink-soft);font-size:14px;margin-bottom:16px}
+
+  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(120px);
+    background:rgba(15,23,42,.92);color:#fff;padding:12px 22px;border-radius:12px;font-size:14px;
+    z-index:99;transition:.3s;box-shadow:0 8px 28px rgba(0,0,0,.3);backdrop-filter:blur(10px)}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .toast.ok{background:rgba(16,122,87,.95)}
+  .toast.err{background:rgba(194,65,12,.95)}
+  footer{text-align:center;color:rgba(255,255,255,.7);font-size:12px;margin-top:34px;line-height:1.7}
+
+  @media(max-width:600px){
+    .wrap{padding:28px 14px 60px}
+    .panel{padding:18px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .topbar .label{width:100%;margin-bottom:6px}
+  }
+</style>
+<style>
+  :root{
+    --black:#000;
+    --gray:#505050;
+    --surface:#f8f8f8;
+    --green:rgba(90,225,76,.89);
+    --badge:#0e1311;
+    --line:rgba(0,0,0,.1);
+    --page-pad:clamp(24px,8.33vw,120px);
+  }
+  html{scroll-behavior:auto}
+  body{
+    min-height:100vh;
+    color:var(--black);
+    background:#d9ded8;
+    background-image:none;
+    animation:none;
+    font-family:"Noto Sans",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.5;
+  }
+  button,input,textarea{font:inherit}
+  button,a{-webkit-tap-highlight-color:transparent}
+  button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{
+    outline:3px solid rgba(90,225,76,.95);
+    outline-offset:3px;
+  }
+  .sr-only{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0,0,0,0);white-space:nowrap;border:0;
+  }
+  .video-background{
+    position:absolute;
+    z-index:0;
+    top:0;
+    left:0;
+    width:100%;
+    height:100svh;
+    overflow:hidden;
+    contain:paint;
+    background:linear-gradient(145deg,#dce4da 0%,#eef0e9 45%,#cbd6ce 100%);
+  }
+  .video-background video{
+    position:absolute;
+    top:0;
+    left:50%;
+    width:115%;
+    height:115%;
+    max-width:none;
+    object-fit:cover;
+    object-position:center top;
+    transform:translateX(-50%);
+    opacity:0;
+    transition:none!important;
+    will-change:opacity;
+  }
+  .video-scrim{
+    position:absolute;
+    inset:0;
+    background:
+      linear-gradient(180deg,rgba(255,255,255,.3) 0%,rgba(255,255,255,.48) 55%,rgba(245,247,243,.88) 100%),
+      linear-gradient(90deg,rgba(255,255,255,.16),rgba(255,255,255,.03));
+    pointer-events:none;
+  }
+  .site-header{padding:16px var(--page-pad);position:relative;z-index:10}
+  .nav-shell{
+    min-height:52px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:32px;
+    max-width:1440px;
+    margin:0 auto;
+  }
+  .tool-switcher{
+    display:flex;
+    align-items:center;
+    gap:24px;
+    padding:10px 24px;
+    border-radius:12px;
+    background:#ededed;
+  }
+  .tool-switch{
+    color:#374151;
+    text-decoration:none;
+    font-family:"Schibsted Grotesk",sans-serif;
+    font-size:14px;
+    font-weight:500;
+    white-space:nowrap;
+  }
+  .tool-switch:hover,.tool-switch[aria-current="page"]{color:#111827}
+  .tool-switch[aria-current="page"]{font-weight:600}
+  .brand{
+    color:var(--black);
+    text-decoration:none;
+    font-family:"Schibsted Grotesk",sans-serif;
+    font-size:24px;
+    font-weight:600;
+    letter-spacing:-1.44px;
+    white-space:nowrap;
+  }
+  .nav-links{display:flex;align-items:center;justify-content:center;gap:32px}
+  .nav-link{
+    appearance:none;
+    border:0;
+    background:transparent;
+    color:var(--black);
+    cursor:pointer;
+    text-decoration:none;
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    padding:8px 0;
+    font-family:"Schibsted Grotesk",sans-serif;
+    font-size:16px;
+    font-weight:500;
+    letter-spacing:-.2px;
+  }
+  .nav-link:hover{opacity:.62}
+  .nav-actions{display:flex;align-items:center;gap:8px}
+  .nav-button{
+    height:42px;
+    border:1px solid rgba(0,0,0,.14);
+    border-radius:999px;
+    cursor:pointer;
+    font-family:"Schibsted Grotesk",sans-serif;
+    font-size:14px;
+    font-weight:600;
+  }
+  .nav-button.secondary{width:96px;background:rgba(255,255,255,.22);color:#000}
+  .nav-button.primary{width:112px;background:#000;color:#fff;border-color:#000}
+  .page-shell{position:relative;z-index:1;padding:0 var(--page-pad) 72px}
+  .hero{
+    min-height:auto;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    margin-top:0;
+    padding:54px 0 34px;
+  }
+  .hero-header{display:flex;flex-direction:column;align-items:center;gap:34px}
+  .announcement{
+    display:inline-flex;
+    align-items:center;
+    border-radius:999px;
+    overflow:hidden;
+    box-shadow:0 6px 20px rgba(0,0,0,.09);
+    font-family:"Inter",sans-serif;
+    font-size:14px;
+    font-weight:400;
+  }
+  .announcement-new{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:7px 11px;
+    background:var(--badge);
+    color:#fff;
+  }
+  .announcement-copy{padding:7px 13px;background:rgba(248,248,248,.94);color:#111}
+  .hero-copy{display:flex;flex-direction:column;align-items:center;gap:34px}
+  .hero h1{
+    margin:0;
+    color:#000;
+    font-family:"Fustat",sans-serif;
+    font-size:clamp(48px,5.56vw,80px);
+    font-weight:700;
+    line-height:.95;
+    letter-spacing:clamp(-4.8px,-.33vw,-2px);
+    text-wrap:balance;
+  }
+  .hero-subtitle{
+    width:min(542px,100%);
+    max-width:736px;
+    margin:0;
+    color:#505050;
+    font-family:"Fustat",sans-serif;
+    font-size:clamp(17px,1.39vw,20px);
+    font-weight:500;
+    line-height:1.45;
+    letter-spacing:-.4px;
+    text-wrap:balance;
+  }
+  .command-card{
+    width:min(728px,100%);
+    min-height:200px;
+    margin-top:44px;
+    padding:16px;
+    border:1px solid rgba(255,255,255,.26);
+    border-radius:18px;
+    background:rgba(0,0,0,.24);
+    box-shadow:0 18px 50px rgba(0,0,0,.18);
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+    text-align:left;
+  }
+  .command-meta,.command-actions{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+  }
+  .command-meta{
+    min-height:24px;
+    color:#fff;
+    font-family:"Schibsted Grotesk",sans-serif;
+    font-size:12px;
+    font-weight:500;
+  }
+  .usage{display:flex;align-items:center;gap:8px}
+  .local-pill{
+    border:0;
+    border-radius:999px;
+    padding:4px 9px;
+    background:var(--green);
+    color:#071106;
+    font-weight:700;
+  }
+  .powered{display:inline-flex;align-items:center;gap:6px}
+  .input-shell{
+    min-height:86px;
+    margin-top:12px;
+    padding:16px;
+    border:1px solid rgba(0,0,0,.07);
+    border-radius:12px;
+    background:#fff;
+    box-shadow:0 8px 28px rgba(0,0,0,.14);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    cursor:pointer;
+  }
+  .input-shell.drag{box-shadow:0 0 0 4px rgba(90,225,76,.55),0 8px 28px rgba(0,0,0,.14)}
+  .input-prompt{color:rgba(0,0,0,.6);font-size:16px}
+  .submit-button{
+    width:36px;height:36px;flex:0 0 36px;
+    display:grid;place-items:center;
+    border:0;border-radius:50%;
+    background:#000;color:#fff;cursor:pointer;
+  }
+  .command-actions{margin-top:12px}
+  .action-group{display:flex;align-items:center;gap:7px}
+  .action-button{
+    display:inline-flex;align-items:center;gap:6px;
+    min-height:30px;
+    padding:6px 10px;
+    border:0;border-radius:6px;
+    background:rgba(248,248,248,.92);
+    color:#171717;
+    cursor:pointer;
+    font-family:"Schibsted Grotesk",sans-serif;
+    font-size:12px;
+    font-weight:500;
+  }
+  .action-button:hover{background:#fff}
+  .command-count{color:rgba(255,255,255,.8);font-size:12px;white-space:nowrap}
+  .paste-drawer{display:none;margin-top:12px;gap:8px}
+  .paste-drawer.open{display:grid;grid-template-columns:1fr auto}
+  textarea.paste{
+    display:block!important;
+    width:100%;max-width:none;min-height:76px;margin:0;
+    border:1px solid rgba(255,255,255,.3);border-radius:10px;
+    background:rgba(255,255,255,.94);resize:vertical;
+  }
+  .paste-submit{align-self:stretch;border:0;border-radius:10px;padding:0 14px;background:#000;color:#fff;cursor:pointer;font-weight:700}
+  .workspace{display:grid;gap:22px;max-width:1080px;margin:0 auto;padding-top:12px;scroll-margin-top:20px}
+  .tabs{
+    display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 22px;
+  }
+  .tab{
+    border:1px solid rgba(0,0,0,.12);
+    background:rgba(255,255,255,.66);
+    color:#171717;
+    backdrop-filter:none;
+    padding:9px 18px;border-radius:999px;
+    font-weight:600;cursor:pointer;
+  }
+  .tab:hover{background:#fff;transform:none}
+  .tab.active{background:#000;color:#fff;box-shadow:0 7px 24px rgba(0,0,0,.16)}
+  .panel{
+    background:rgba(248,248,248,.97);
+    border:1px solid rgba(0,0,0,.07);
+    border-radius:18px;
+    box-shadow:0 12px 36px rgba(0,0,0,.07);
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+  }
+  .empty .icon{filter:none}
+  .topbar{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.14)}
+  .btn{transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease}
+  .btn-primary{background:#000;color:#fff;box-shadow:none}
+  .btn-primary:hover{box-shadow:0 7px 18px rgba(0,0,0,.18)}
+  .btn-ghost{background:#f8f8f8}
+  .btn-danger{background:#fff1ef;color:#8f2d21;border:1px solid rgba(143,45,33,.18)}
+  .btn-danger:hover{background:#ffe7e3;transform:translateY(-1px)}
+  .btn:disabled{cursor:not-allowed;opacity:.45;transform:none!important;box-shadow:none!important}
+  .subject-bar{margin-bottom:22px}
+  .chip{background:rgba(255,255,255,.62);border-color:rgba(0,0,0,.1);color:#000}
+  .chip:hover{background:#fff}
+  .chip.active{background:#000;color:#fff;box-shadow:0 7px 22px rgba(0,0,0,.16)}
+  .chip.active .cnt{background:rgba(255,255,255,.18)}
+  .search input{background:#fff}
+  .stat .v{background:none;color:#000;-webkit-text-fill-color:currentColor}
+  .app-table thead{background:#f1f1ef}
+  .app-table .t-time{color:#1f6b25}
+  .bm-link,.sect-h .num{background:#000}
+  .bm-link{box-shadow:0 10px 26px rgba(0,0,0,.2)}
+  .bm-link:hover{box-shadow:0 14px 34px rgba(0,0,0,.25)}
+  .bm-hint b,.sect-h .num,.bar-mock .slot{color:inherit}
+  .bar-mock .slot{border-color:#333;background:#e7e7e4}
+  .warn-box{color:#6b3b00}
+  .capture-config{display:grid;gap:18px}
+  .capture-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(220px,.55fr);gap:18px}
+  .capture-settings{display:grid;align-content:start;gap:16px}
+  .capture-field{display:grid;gap:8px}
+  .capture-field label{font-size:13px;font-weight:700;color:#171717}
+  .capture-field small{color:#737373;line-height:1.6}
+  .capture-input,.capture-select{
+    width:100%;border:1px solid rgba(0,0,0,.12);border-radius:12px;background:#fff;color:#171717;
+    padding:12px 14px;font:14px/1.6 inherit;outline:none;
+  }
+  .capture-input{min-height:132px;resize:vertical}
+  .capture-input:focus,.capture-select:focus{border-color:#000;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
+  .capture-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .capture-status{padding:12px 14px;border-radius:12px;background:#f1f1ef;color:#505050;font-size:13px;line-height:1.65}
+  .capture-status.ok{background:#eaf7e8;color:#245c24}
+  .capture-status.warn{background:#fff5dc;color:#744c00}
+  .capture-status.err{background:#fff0ee;color:#8f2d21}
+  .extension-note{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px;border:1px solid rgba(0,0,0,.08);border-radius:14px;background:#fff}
+  .extension-note p{margin:0;color:#666;font-size:13px;line-height:1.6}
+  .extension-note strong{display:block;color:#171717}
+  .install-flow{display:grid;gap:14px;padding:18px;border:1px solid rgba(0,0,0,.09);border-radius:16px;background:#fff}
+  .install-flow[hidden]{display:none}
+  .install-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+  .install-head h3{font-size:16px;color:#171717}
+  .install-head p{margin-top:5px;color:#737373;font-size:12px;line-height:1.6}
+  .install-version{padding:5px 9px;border-radius:999px;background:#f1f1ef;color:#505050;font-size:11px;font-weight:700;white-space:nowrap}
+  .install-tabs{display:flex;gap:10px;flex-wrap:wrap}
+  .install-browser{min-width:132px;padding:11px 22px;border:2px solid rgba(0,0,0,.09);border-radius:14px;background:#f8f8f8;color:#333;cursor:pointer;font-weight:700}
+  .install-browser.active,.install-browser:hover{border-color:#000;background:#000;color:#fff}
+  .install-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .install-step{display:flex;gap:11px;padding:14px;border:1px solid rgba(0,0,0,.08);border-radius:13px;background:#f8f8f8}
+  .install-number{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border-radius:7px;background:#e7e7e4;color:#171717;font-size:11px;font-weight:800}
+  .install-step strong{display:block;color:#171717;font-size:13px}
+  .install-step span{display:block;margin-top:4px;color:#6b7280;font-size:12px;line-height:1.55}
+  .install-action{margin-top:9px;padding:8px 13px;border:0;border-radius:999px;background:#000;color:#fff;cursor:pointer;font:700 12px inherit}
+  .toast{z-index:100;background:rgba(14,19,17,.95)}
+  .site-footer{
+    position:relative;z-index:1;
+    margin:0;padding:28px var(--page-pad) 36px;
+    color:rgba(0,0,0,.62);font-size:12px;text-align:center;line-height:1.7;
+  }
+  .site-footer a{color:inherit}
+  .icon-svg{width:16px;height:16px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .icon-svg.sparkle{fill:currentColor;stroke:none}
+  @media(max-width:1000px){
+    .nav-links{gap:18px}
+    .nav-link:nth-child(4),.nav-link:nth-child(5){display:none}
+  }
+  @media(max-width:760px){
+    .site-header{padding-top:12px;padding-bottom:12px}
+    .nav-links{display:none}
+    .nav-actions .secondary{display:none}
+    .nav-button.primary{width:100px}
+    .hero{min-height:auto;margin-top:0;padding-top:42px}
+    .hero-header,.hero-copy{gap:24px}
+    .command-card{margin-top:32px}
+    .page-shell{padding-bottom:48px}
+    .capture-grid{grid-template-columns:1fr}
+    .extension-note{align-items:flex-start;flex-direction:column}
+    .install-steps{grid-template-columns:1fr}
+  }
+  @media(max-width:520px){
+    .site-header,.page-shell{padding-left:16px;padding-right:16px}
+    .brand{font-size:21px}
+    .hero h1{font-size:46px;letter-spacing:-2.8px}
+    .announcement{font-size:12px}
+    .announcement-copy{padding-left:10px;padding-right:10px}
+    .command-card{padding:13px}
+    .powered{max-width:150px;text-align:right}
+    .action-group{gap:5px}
+    .action-button{padding:6px 8px}
+    .action-button span{display:none}
+    .paste-drawer.open{grid-template-columns:1fr}
+    .paste-submit{min-height:42px}
+    .panel{padding:18px}
+    .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .app-table{min-width:680px}
+    .table-wrap{overflow-x:auto}
+  }
+  @media(prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important}
+  }
+</style>
+<style>
+.ext-progress{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.42);backdrop-filter:blur(3px)}
+.ext-progress[hidden]{display:none}
+.ext-progress-card{width:min(420px,90vw);background:#fff;border-radius:18px;padding:22px 24px;box-shadow:0 24px 60px rgba(0,0,0,.28);font-family:inherit}
+.ext-progress-title{font-size:16px;font-weight:800;color:#000;margin-bottom:12px}
+.ext-progress-bar{height:10px;border-radius:999px;background:#e7e7e4;overflow:hidden}
+.ext-progress-bar i{display:block;height:100%;width:0;background:#000;border-radius:999px;transition:width .25s ease}
+.ext-progress-text{margin-top:10px;font-size:12.5px;color:#505050;line-height:1.6;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="video-background" aria-hidden="true">
+  <video id="heroVideo" muted playsinline preload="auto" disablepictureinpicture
+    src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260329_050842_be71947f-f16e-4a14-810c-06e83d23ddb5.mp4"></video>
+  <div class="video-scrim"></div>
+</div>
+
+<header class="site-header">
+  <nav class="nav-shell" aria-label="工具切换">
+    <div class="tool-switcher">
+      <a class="tool-switch" href="../qimai/index.html">七麦数据采集</a>
+      <a class="tool-switch" href="#workspace" aria-current="page">APP备案整合</a>
+      <a class="tool-switch" href="../diandian/index.html">点点数据采集</a>
+    </div>
+  </nav>
+</header>
+
+<main class="page-shell">
+  <section class="hero" id="hero" aria-labelledby="heroTitle">
+    <div class="hero-header">
+      <div class="announcement">
+        <span class="announcement-new">
+          <svg class="icon-svg sparkle" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2.7 14.3 9l6.3 2.3-6.3 2.3L12 20l-2.3-6.4-6.3-2.3L9.7 9 12 2.7Z"/></svg>
+          本地处理
+        </span>
+        <span class="announcement-copy">备案数据不上传</span>
+      </div>
+      <div class="hero-copy">
+        <h1 id="heroTitle">快速梳理 APP 备案</h1>
+        <p class="hero-subtitle">输入主体名称，自动遍历备案结果、按日期筛选并生成可下载表格。更少手工核对，更快获得清晰结果。</p>
+      </div>
+    </div>
+
+  </section>
+
+  <section class="workspace" id="workspace" aria-label="APP 备案工作区">
+    <div id="tabBookmark">
+      <section class="panel capture-config">
+        <div>
+          <div class="sect-h"><span class="num">1</span> 配置并开始抓取</div>
+          <p class="sect-desc">一次输入多个主体，统一扩展会打开工信部备案页、选择 APP、遍历全部结果，并只为符合日期条件的记录抓取详情。</p>
+        </div>
+        <div class="capture-grid">
+          <div class="capture-field">
+            <label for="beianSubjects">主体名称</label>
+            <textarea class="capture-input" id="beianSubjects" placeholder="例如：&#10;南京某某科技有限公司&#10;合肥某某网络有限公司"></textarea>
+            <small>每行一个，最多 50 个主体；重复名称会自动合并。</small>
+          </div>
+          <div class="capture-settings">
+            <div class="capture-field">
+              <label for="beianRange">审核通过日期</label>
+              <select class="capture-select" id="beianRange">
+                <option value="1">近 1 个月</option>
+                <option value="3">近 3 个月</option>
+                <option value="6">近 6 个月</option>
+                <option value="12">近 12 个月</option>
+                <option value="all">全部</option>
+              </select>
+              <small>日期预筛在详情抓取前完成，减少无效请求。</small>
+            </div>
+            <div class="capture-field">
+              <label for="beianSubjectDelay">主体切换等待</label>
+              <select class="capture-select" id="beianSubjectDelay">
+                <option value="smart">智能分级：10 → 15 → 20 → 30 → 45 秒</option>
+                <option value="10">固定 10 秒</option>
+                <option value="15">固定 15 秒</option>
+                <option value="20">固定 20 秒</option>
+                <option value="30">固定 30 秒</option>
+                <option value="45">固定 45 秒</option>
+              </select>
+              <small>默认每 5 个主体提升一级；第 10、20 个主体后增加批次冷却，降低累计封控风险。</small>
+            </div>
+          </div>
+        </div>
+        <div id="beianInstallFlow"></div>
+        <button class="btn btn-ghost btn-sm" type="button" id="btnRecheckBeian" style="margin-bottom:14px">重新检测扩展</button>
+        <div class="extension-note" id="beianConnectedNote">
+          <p><strong id="beianExtensionTitle">正在检查统一扩展…</strong><span id="beianExtensionText">“APP 备案”和“七麦数据”共用同一个扩展。</span></p>
+        </div>
+        <div class="capture-actions">
+          <button class="btn btn-primary" type="button" id="btnStartBeian" disabled>打开备案页并开始</button>
+          <button class="btn btn-ghost" type="button" id="btnPauseBeian" hidden>暂停</button>
+          <button class="btn btn-danger" type="button" id="btnStopBeian" hidden>停止并保留结果</button>
+          <button class="btn btn-ghost" type="button" id="btnClearBeianCache">清除历史备案缓存</button>
+        </div>
+        <div class="capture-status" id="beianStatus" role="status" aria-live="polite">等待扩展连接。检测到安全验证时会暂停请求、发送桌面通知并聚焦备案页；人工完成后自动继续。</div>
+        <div class="warn-box">扩展不会绕过或模拟安全验证。验证期间会保存断点；等待超过 10 分钟则安全终止并保留已有结果。</div>
+      </section>
+    </div>
+
+    <div id="tabData">
+      <div class="subject-bar" id="subjectBar" aria-label="已导入主体"></div>
+      <section class="panel empty" id="emptyPanel">
+        <div class="icon" aria-hidden="true">🗂️</div>
+        <h2>抓取结果将在这里显示</h2>
+        <p>完成上方配置并开始采集后，符合日期范围的备案会自动回传并保存在当前浏览器。</p>
+      </section>
+
+      <section class="panel" id="mainPanel" style="display:none">
+        <div class="stats" id="stats"></div>
+        <div class="toolbar">
+          <div class="search">
+            <span class="si" aria-hidden="true">⌕</span>
+            <label class="sr-only" for="searchInput">搜索 APP 名称或主办单位</label>
+            <input type="search" id="searchInput" placeholder="搜索 APP 名称或主办单位…">
+          </div>
+          <button class="btn btn-primary btn-sm" type="button" id="btnExportCsv">下载备案表格 CSV</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="btnClear">清空数据</button>
+        </div>
+        <div id="appContainer"></div>
+      </section>
+    </div>
+
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<footer class="site-footer">
+  <span id="privacy">纯前端处理 · 数据仅存于浏览器本地 · 不上传服务器</span><br>
+  <span id="compliance">数据来源：beian.miit.gov.cn · 仅用于整理公开备案信息</span>
+</footer>
+
+<!-- 抓取脚本源码（书签 + 复制 共用，单一来源） -->
+<script type="text/plain" id="crawlerSrc">
+/* 工信部 APP 备案查询 — 同源批量抓取 v3（详情版） */
+(async function () {
+  'use strict';
+  if (window.__appCrawlerV3) { console.warn('[APP抓取] 脚本已运行，请刷新页面后重跑。'); return; }
+  window.__appCrawlerV3 = true;
+  const P = (s, c) => console.log('%c[APP抓取]'+s, 'color:'+c+';font-weight:bold');
+  const log  = (...a) => P('', '#6366f1', ...a);
+  const ok   = (...a) => P(' ✅', '#10b981', ...a);
+  const warn = (...a) => P(' ⚠️', '#f59e0b', ...a);
+  const err  = (...a) => P(' ❌', '#ef4444', ...a);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const CFG = { pageSize:40, delayMs:500, maxPages:50, detailDelayMs:400, captureTimeoutMs:90000 };
+
+  // ====== 页面悬浮进度面板（无需开控制台也能看到进度） ======
+  const crawlerCancelled = { v:false };
+  let crawlerStartTime = Date.now();
+  function ensurePanel(){
+    let p = document.getElementById('__crawlerProgress');
+    if(p) return p;
+    p = document.createElement('div');
+    p.id = '__crawlerProgress';
+    p.style.cssText = 'position:fixed;top:16px;right:16px;z-index:2147483647;'+
+      'width:340px;max-width:calc(100vw - 32px);background:rgba(15,23,42,.96);color:#fff;'+
+      'border-radius:14px;padding:14px 16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;'+
+      'font-size:13px;box-shadow:0 12px 36px rgba(0,0,0,.4);backdrop-filter:blur(12px);'+
+      'line-height:1.5;transition:opacity .4s';
+    p.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px">
+          <span id="__cgDot" style="width:9px;height:9px;border-radius:50%;background:#6366f1;box-shadow:0 0 10px #6366f1;animation:__cgPulse 1s infinite"></span>
+          <span id="__cgTitle">抓取中…</span>
+        </div>
+        <button id="__cgCancel" style="background:rgba(239,68,68,.2);border:1px solid rgba(239,68,68,.4);color:#fca5a5;cursor:pointer;font-size:11px;padding:3px 9px;border-radius:6px;font-family:inherit">取消</button>
+      </div>
+      <div id="__cgStage" style="font-size:12.5px;color:#94a3b8;margin-bottom:8px">准备中…</div>
+      <div style="background:rgba(255,255,255,.1);border-radius:999px;height:8px;overflow:hidden;margin-bottom:8px">
+        <div id="__cgBar" style="height:100%;width:0%;background:linear-gradient(90deg,#6366f1,#06b6d4);transition:width .3s"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11.5px;color:#cbd5e1">
+        <span id="__cgCount">0 / 0</span>
+        <span id="__cgTime">0s</span>
+      </div>
+      <div id="__cgLatest" style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);font-size:11.5px;color:#94a3b8;max-height:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</div>
+    `;
+    document.body.appendChild(p);
+    // 动画 keyframes
+    if(!document.getElementById('__cgStyle')){
+      const s = document.createElement('style');
+      s.id = '__cgStyle';
+      s.textContent = '@keyframes __cgPulse{0%,100%{opacity:1}50%{opacity:.3}}';
+      document.head.appendChild(s);
+    }
+    document.getElementById('__cgCancel').onclick = () => {
+      crawlerCancelled.v = true;
+      const btn = document.getElementById('__cgCancel');
+      if(btn){ btn.textContent='已取消'; btn.disabled=true; btn.style.opacity='.6'; }
+      const title = document.getElementById('__cgTitle');
+      if(title) title.textContent = '取消中…';
+      log('⚠️ 用户已点击取消，将在当前条目后停止');
+    };
+    return p;
+  }
+  function setStage(stage, color){
+    const t = document.getElementById('__cgTitle');
+    const d = document.getElementById('__cgDot');
+    const s = document.getElementById('__cgStage');
+    if(t) t.textContent = stage;
+    if(s) s.textContent = stage;
+    if(d && color){ d.style.background = color; d.style.boxShadow = '0 0 10px '+color; }
+  }
+  function updateProgress(current, total, latestName){
+    const bar = document.getElementById('__cgBar');
+    const cnt = document.getElementById('__cgCount');
+    const lat = document.getElementById('__cgLatest');
+    const tm  = document.getElementById('__cgTime');
+    const pct = total>0 ? Math.min(100, Math.round(current/total*100)) : 0;
+    if(bar) bar.style.width = pct+'%';
+    if(cnt) cnt.textContent = current+' / '+(total||'?')+'  ('+pct+'%)';
+    if(lat && latestName) lat.textContent = '最近：'+latestName;
+    if(tm){
+      const sec = Math.floor((Date.now()-crawlerStartTime)/1000);
+      const remain = current>0 && total>0 && current<total ? Math.floor(sec/current*(total-current)) : 0;
+      tm.textContent = '已用 '+sec+'s' + (remain>0 ? ' · 预计剩余 '+remain+'s' : '');
+    }
+  }
+  function finishPanel(success, msg){
+    const t = document.getElementById('__cgTitle');
+    const d = document.getElementById('__cgDot');
+    const btn = document.getElementById('__cgCancel');
+    if(t) t.textContent = success ? '✅ 完成' : '❌ 出错';
+    if(d){ d.style.background = success?'#10b981':'#ef4444'; d.style.boxShadow='0 0 10px '+(success?'#10b981':'#ef4444'); d.style.animation='none'; }
+    if(btn){ btn.style.display='none'; }
+    if(msg){ const s=document.getElementById('__cgStage'); if(s) s.textContent=msg; }
+    setTimeout(()=>{ const p=document.getElementById('__crawlerProgress'); if(p){ p.style.opacity='0'; setTimeout(()=>p.remove(),500); } }, 4000);
+  }
+  ensurePanel();
+  function pick(o, keys){ for(const k of keys){ if(o && o[k]!=null && o[k]!=='') return o[k]; } return ''; }
+  function stringifyBody(b){ if(b==null) return null; if(typeof b==='string') return b; try{return JSON.stringify(b);}catch{return String(b);} }
+  function tryParseBody(s){ if(!s) return null; try{return JSON.parse(s);}catch{return null;} }
+  function findRows(j){
+    if(!j) return []; if(Array.isArray(j)) return j;
+    if(j.params && Array.isArray(j.params.list)) return j.params.list;
+    if(Array.isArray(j.params)) return j.params;
+    if(j.data && Array.isArray(j.data.list)) return j.data.list;
+    if(Array.isArray(j.data)) return j.data;
+    if(j.rows) return j.rows;
+    if(j.result && Array.isArray(j.result)) return j.result;
+    const deep=(o,d)=>{ if(!o||typeof o!=='object'||d>4) return [];
+      for(const k of Object.keys(o)) if(Array.isArray(o[k])&&o[k].length&&typeof o[k][0]==='object') return o[k];
+      for(const k of Object.keys(o)){ const r=deep(o[k],d+1); if(r.length) return r; } return []; };
+    return deep(j,0);
+  }
+  function findTotal(j){ if(!j) return 0;
+    return Number(pick(j,['total','totalCount','totalNum','count'])||(j.params&&(j.params.total||j.params.totalCount))||(j.data&&(j.data.total||j.data.totalCount))||0); }
+  function isListResp(j){ const rows=findRows(j); if(rows.length<1) return false;
+    return rows.some(r => pick(r,['serviceName','appName','name','serviceLicence','mainLicence'])); }
+  function detailObj(j){ let obj=j;
+    if(j&&j.data&&typeof j.data==='object'&&!Array.isArray(j.data)) obj=j.data;
+    if(j&&j.params&&typeof j.params==='object'&&!Array.isArray(j.params)) obj=j.params;
+    return obj; }
+  // 详情特征字段（宽松候选）：命中任一即视为详情响应
+  const DETAIL_FEAT=['serviceName','service_Name','appServiceName','appName','name',
+    'unitName','mainUnitName','hostUnitName','sponsorName','serviceLicence','mainLicence',
+    'updateRecordTime','auditTime','auditDate','checkTime','checkDate','auditPassTime',
+    'passTime','approvedTime','verifyTime','recordTime','timeDay',
+    '服务名称','主办单位名称','审核通过日期','审核日期'];
+  function isDetailResp(j){ if(isListResp(j)) return false; const obj=detailObj(j);
+    return DETAIL_FEAT.some(k=>pick(obj,[k])!==''); }
+  const isMiit = u => /miit\.gov\.cn/i.test(u||'');
+  let listReq=null, detailReq=null;
+  // awaitingManualDetail=true 时，hook 收到的下一个非列表 miit JSON 响应直接当详情样本
+  let awaitingManualDetail=false;
+  function recordRequest(kind,url,method,headers,body,j){
+    if(kind==='list'&&!listReq){ listReq={url,method,headers:headers||{},body,sample:j,rows:findRows(j),total:findTotal(j)}; ok('捕获列表接口：',method,url); setStage('已捕获列表接口，翻页中…','#6366f1'); }
+    else if(kind==='detail'&&!detailReq){ detailReq={url,method,headers:headers||{},body,sample:j}; ok('捕获详情接口：',method,url); setStage('已捕获详情接口，准备批量抓取…','#06b6d4'); } }
+  function tryCaptureDetail(url,method,headers,body,j){
+    if(detailReq) return;
+    if(isListResp(j)) return;
+    // 排除明显非详情（如纯心跳/字典/枚举接口返回的小对象）
+    const obj=detailObj(j); const keys=Object.keys(obj||{});
+    if(keys.length===0) return;
+    recordRequest('detail',url,method,headers,body,j);
+    awaitingManualDetail=false;
+  }
+  const origFetch=window.fetch;
+  window.fetch=async function(input,init){ const resp=await origFetch.apply(this,arguments);
+    try{ const url=typeof input==='string'?input:(input&&input.url); const method=(init&&init.method)||(input&&input.method)||'GET';
+      if(isMiit(url)){ const clone=resp.clone(); const ct=resp.headers.get('content-type')||'';
+        if(/json|text/i.test(ct)){ const text=await clone.text(); let j=null; try{j=JSON.parse(text);}catch(e){}
+          if(j){ if(isListResp(j)) recordRequest('list',url,method,init&&init.headers,init&&init.body?stringifyBody(init.body):null,j);
+            else if(awaitingManualDetail) tryCaptureDetail(url,method,init&&init.headers,init&&init.body?stringifyBody(init.body):null,j);
+            else if(isDetailResp(j)) recordRequest('detail',url,method,init&&init.headers,init&&init.body?stringifyBody(init.body):null,j); } } }
+    }catch(e){} return resp; };
+  const origOpen=XMLHttpRequest.prototype.open, origSend=XMLHttpRequest.prototype.send, origSetH=XMLHttpRequest.prototype.setRequestHeader;
+  XMLHttpRequest.prototype.open=function(method,url){ this.__u=url; this.__m=method; this.__h={}; return origOpen.apply(this,arguments); };
+  XMLHttpRequest.prototype.setRequestHeader=function(k,v){ if(this.__h) this.__h[k]=v; return origSetH.apply(this,arguments); };
+  XMLHttpRequest.prototype.send=function(body){ this.addEventListener('load',()=>{
+    try{ if(!isMiit(this.__u)) return; let j=null; try{j=JSON.parse(this.responseText);}catch(e){}
+      if(!j) return;
+      if(isListResp(j)) recordRequest('list',this.__u,this.__m,this.__h,body?stringifyBody(body):null,j);
+      else if(awaitingManualDetail) tryCaptureDetail(this.__u,this.__m,this.__h,body?stringifyBody(body):null,j);
+      else if(isDetailResp(j)) recordRequest('detail',this.__u,this.__m,this.__h,body?stringifyBody(body):null,j);
+    }catch(e){} }); return origSend.apply(this,arguments); };
+  function setNativeValue(el,value){ const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto,'value').set.call(el,value);
+    el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }
+  function findSearchInput(){ const cands=Array.from(document.querySelectorAll('input[type="text"], input:not([type])'));
+    let el=cands.find(i=>/主体|单位|名称|主办|备案|查询/.test(i.placeholder||'')); if(el) return el;
+    el=cands.find(i=>{const r=i.getBoundingClientRect();return r.width>100&&r.height>20;}); return el||null; }
+  function findSearchButton(){ const btns=Array.from(document.querySelectorAll('button, .el-button, a.el-button, [role="button"]'));
+    let b=btns.find(x=>/查询|搜索/.test(x.textContent||'')); if(b) return b;
+    b=btns.find(x=>/查询|搜索/.test(x.title||'')||/查询|搜索/.test(x.getAttribute('aria-label')||'')); return b||null; }
+  async function autoSearch(subject){ log('自动填入主体：',subject);
+    const input=findSearchInput(); if(!input){ warn('未找到查询输入框，请手动输入主体并点查询。'); return false; }
+    input.focus(); setNativeValue(input,subject); await sleep(300);
+    try{ const radios=Array.from(document.querySelectorAll('.el-radio, input[type="radio"]'));
+      const appRadio=radios.find(r=>/APP/.test(r.textContent||r.value||'')); if(appRadio){ appRadio.click(); await sleep(200); log('已选择 APP 分类'); } }catch(e){}
+    const btn=findSearchButton(); if(btn){ log('点击查询按钮…'); btn.click(); return true; }
+    warn('未找到查询按钮，请手动点查询。'); return false; }
+  function waitListCapture(){ return new Promise(resolve=>{ const t0=Date.now(); const iv=setInterval(()=>{
+    if(listReq){clearInterval(iv);resolve('ok');} else if(Date.now()-t0>CFG.captureTimeoutMs){clearInterval(iv);resolve('timeout');} },300); }); }
+  const subjectInput=prompt('请输入要抓取的主体全称（多个主体用换行或逗号分隔）：\n例如：\n示例甲智能科技有限公司\n示例乙网络科技有限公司','');
+  if(!subjectInput){ warn('已取消。'); return; }
+  const subjects=subjectInput.split(/[\n,，;；]/).map(s=>s.trim()).filter(Boolean);
+  if(!subjects.length){ warn('未输入有效主体。'); return; }
+  log('共 '+subjects.length+' 个主体：', subjects.join('、'));
+  const allApps=[];
+  for(let si=0; si<subjects.length; si++){
+  const subject=subjects[si];
+  log('===== ['+(si+1)+'/'+subjects.length+'] 开始抓取：'+subject+' =====');
+  setStage('['+(si+1)+'/'+subjects.length+'] '+subject,'#6366f1'); updateProgress(0,0,'主体：'+subject);
+  listReq=null; detailReq=null; awaitingManualDetail=false;
+  const searched=await autoSearch(subject);
+  if(searched) console.log('%c[APP抓取] 如果弹出验证码请手动完成，脚本会继续等待…','color:#6366f1;font-size:13px;font-weight:bold');
+  setStage('⏳ 等待验证码/列表返回…','#f59e0b'); updateProgress(0,0,'等待列表接口…');
+  const r=await waitListCapture();
+  if(r!=='ok'||!listReq){ err('['+(si+1)+'] 未捕获到列表接口（90秒超时），跳过该主体。'); console.log('排查：1)验证码未通过 2)输入框/按钮没被自动操作。请手动输入主体并点查询，脚本仍会嗅探。'); continue; }
+  ok('列表接口已就绪，开始解析…');
+  const {url:L_URL,method:L_METHOD,headers:L_HEADERS,body:L_BODY,sample:L_SAMPLE,total:L_TOTAL}=listReq;
+  const bodyObj=tryParseBody(L_BODY);
+  // 嗅探分页/主体字段名（宽松正则 + 多重兜底）
+  let pageNumKey=null,pageSizeKey=null,unitNameKey=null;
+  if(bodyObj){ for(const k of Object.keys(bodyObj)){ const v=String(bodyObj[k]);
+    if(/^(0|1|[1-9]\d*)$/.test(v)&&/page(num|no|index|size)?|currentpage|^p$/i.test(k)) pageNumKey=k;
+    if(/^\d{2,}$/.test(v)&&/page?sizes?|pagesize|^size$|^limit$/i.test(k)) pageSizeKey=k;
+    if(/[\u4e00-\u9fa5]/.test(v)&&v.length>=4) unitNameKey=k;
+    else if(/unitname|^unit$|name|keyword|^q$/i.test(k)&&/[\u4e00-\u9fa5]/.test(v)) unitNameKey=k; } }
+  // 检查 URL 上是否已有分页参数
+  let urlHasPage=false; let urlPageKey=null;
+  try{ const u=new URL(L_URL,location.origin); for(const k of ['pageNum','pageNo','pageIndex','page','p']){ if(u.searchParams.has(k)){ urlHasPage=true; urlPageKey=k; break; } } }catch(e){}
+  // 兜底：若 bodyObj 存在但没嗅到 pageNumKey，按 ICP 站惯例注入 pageNum 字段
+  const bodyInjectPageNum = bodyObj && !pageNumKey;
+  // 兜底：若 bodyObj 为 null 且是 POST，构造一个最小的 body
+  const bodyConstructPost = !bodyObj && /post/i.test(L_METHOD||'');
+  const isPost = /post/i.test(L_METHOD||'');
+  log('分页嗅探：', {pageNumKey:pageNumKey||'(无)', pageSizeKey:pageSizeKey||'(无)', unitNameKey:unitNameKey||'(无)', urlHasPage, bodyInjectPageNum, bodyConstructPost});
+  async function fetchList(pageNum){ let url=L_URL,headers=Object.assign({},L_HEADERS),body=L_BODY;
+    if(bodyObj){ const b=Object.assign({},bodyObj);
+      if(pageNumKey) b[pageNumKey]=String(pageNum); else b['pageNum']=String(pageNum);
+      if(pageSizeKey) b[pageSizeKey]=b[pageSizeKey]||String(CFG.pageSize); else b['pageSize']=b['pageSize']||String(CFG.pageSize);
+      if(!unitNameKey && subject) b['unitName']=subject;
+      body=JSON.stringify(b); }
+    else if(bodyConstructPost){ const b={pageNum:String(pageNum),pageSize:String(CFG.pageSize)}; if(subject) b.unitName=subject; body=JSON.stringify(b); }
+    else if(urlHasPage){ try{ const u=new URL(L_URL,location.origin); u.searchParams.set(urlPageKey,pageNum); url=u.toString(); }catch(e){} }
+    else if(!isPost){ try{ const u=new URL(L_URL,location.origin); u.searchParams.set('pageNum',pageNum); u.searchParams.set('pageSize',CFG.pageSize); url=u.toString(); }catch(e){} }
+    const resp=await fetch(url,{method:L_METHOD||'GET',credentials:'include',headers,body:(isPost&&body)?body:undefined});
+    if(!resp.ok) throw new Error('HTTP '+resp.status); const t=await resp.text(); try{return JSON.parse(t);}catch{throw new Error('第'+pageNum+'页非JSON');} }
+  let allRows=[].concat(listReq.rows); let total=L_TOTAL||listReq.rows.length;
+  log('第 1 页：',listReq.rows.length,'条，总数',total||'未知');
+  updateProgress(allRows.length, total||0, '列表翻页中');
+  // 翻页：始终尝试，直到空页 / 够数 / 达 maxPages
+  for(let p=2;p<=CFG.maxPages;p++){ try{ await sleep(CFG.delayMs); const j=await fetchList(p); const rows=findRows(j);
+    if(!total) total=findTotal(j); if(!rows.length){ log('第',p,'页空，结束。'); break; } allRows=allRows.concat(rows);
+    log('第',p,'页：',rows.length,'条，累计',allRows.length+'/'+(total||'?'));
+    updateProgress(allRows.length, total||0, '列表第'+p+'页 +'+rows.length+'条');
+    if(rows.length<CFG.pageSize) break; if(total&&allRows.length>=total) break; }
+    catch(e){ warn('第',p,'页失败：',e.message,'（用已有数据）'); break; } }
+  ok('列表共抓到',allRows.length,'条。');
+  function findIdKey(rows){ const cands=['dataId','id','ID','Id','serviceId','recordId','appSn','appId','mainLicence','serviceLicence','sn','uuid','rowKey','icpId'];
+    for(const k of cands){ if(rows.some(r=>r[k]!=null&&r[k]!=='')) return k; }
+    for(const k of Object.keys(rows[0]||{})){ const vals=rows.map(r=>r[k]); if(vals.every(v=>v!=null&&v!=='')&&new Set(vals).size===vals.length&&typeof vals[0]!=='object') return k; } return null; }
+  function listRowName(r){ return pick(r,['serviceName','appName','name','service_Name'])||pick(r,['contentTypeName','appType']); }
+  function listRowTime(r){ return pick(r,['updateRecordTime','timeDay','recordTime','updateTime','time','createTime']); }
+  const idKey=findIdKey(allRows); log('记录主键字段：',idKey||'(无)');
+  // 详情请求：用列表 row 的字段值替换详情请求体模板里的对应字段（如 dataId、serviceType）
+  async function fetchDetail(row){ if(!detailReq) return null;
+    const {url:D_URL,method:D_METHOD,headers:D_HEADERS,body:D_BODY}=detailReq; const dBodyObj=tryParseBody(D_BODY);
+    let url=D_URL,headers=Object.assign({},D_HEADERS),body=D_BODY;
+    if(dBodyObj){ const b=Object.assign({},dBodyObj);
+      // 遍历详情请求体模板的每个字段，从列表 row 中取真实值替换（dataId/serviceType 等）
+      let replaced=0;
+      for(const k of Object.keys(b)){ if(row[k]!=null){ b[k]=row[k]; replaced++; } }
+      if(replaced===0){ // row 里没有同名字段，尝试用 idKey 兜底
+        const dIdKeys=['dataId','id','serviceId','recordId','appId','sn','mainLicence','serviceLicence','uuid'];
+        const dIdKey=dIdKeys.find(k=>b[k]!=null);
+        if(dIdKey&&idKey) b[dIdKey]=row[idKey];
+      }
+      body=JSON.stringify(b);
+      if(replaced>0) log('  详情请求体已用 row 替换 '+replaced+' 个字段');
+    } else { if(idKey) url=D_URL.replace(/(dataId|id|serviceId|recordId)=([^&]+)/i,(m,p1)=>p1+'='+encodeURIComponent(row[idKey])); }
+    const resp=await fetch(url,{method:D_METHOD||'GET',credentials:'include',headers,body:(body&&/post/i.test(D_METHOD||''))?body:undefined});
+    if(!resp.ok) throw new Error('详情HTTP '+resp.status); const t=await resp.text(); try{return JSON.parse(t);}catch{return null;} }
+  // 详情字段提取（仅 3 字段：服务名称、审核通过日期、主办单位名称）
+  function extractDetailName(j){ const obj=detailObj(j);
+    return pick(obj,['serviceName','service_Name','appServiceName','appName','name','service_name','服务名称']); }
+  // 审核通过日期：优先 audit/check/pass/approve/verify 系列，最后才回退到列表页那个"审核日期"(updateRecordTime)
+  function extractDetailTime(j){ const obj=detailObj(j);
+    return pick(obj,['auditPassTime','auditTime','auditDate','checkTime','checkDate','passTime',
+      'approvedTime','approveTime','verifyTime','verifyDate','checkingTime',
+      'updateRecordTime','recordTime','timeDay','updateTime','createTime','time',
+      '审核通过日期','审核时间','审核日期','通过日期']); }
+  function extractDetailOperator(j){ const obj=detailObj(j);
+    return pick(obj,['unitName','mainUnitName','hostUnitName','sponsorName','operator','主办单位名称','主办单位']); }
+  if(!detailReq&&idKey){ warn('尚未捕获详情接口。请【手动点击列表中任意一条记录的"详情"】，脚本会学习该接口后继续自动批量抓取。');
+    setStage('⏳ 请手动点击列表任意一条「详情」','#f59e0b');
+    updateProgress(0, allRows.length, '等待手动点击详情…');
+    awaitingManualDetail=true;
+    const detailReady=await new Promise(resolve=>{ const t0=Date.now(); const iv=setInterval(()=>{ if(detailReq){clearInterval(iv);resolve(true);} else if(Date.now()-t0>CFG.captureTimeoutMs){clearInterval(iv);resolve(false);} },300); });
+    awaitingManualDetail=false;
+    if(!detailReady){ err('详情接口捕获超时。'); finishPanel(false,'详情接口捕获超时'); } }
+  const apps=[];
+  if(detailReq&&idKey){ ok('开始批量抓取详情（提取"服务名称/审核通过日期/主办单位名称"）…');
+    setStage('开始抓取详情','#06b6d4');
+    updateProgress(0, allRows.length, '详情抓取启动…');
+    for(let i=0;i<allRows.length;i++){ const row=allRows[i];
+      if(crawlerCancelled.v){ warn('用户已取消，停止后续详情抓取。'); break; }
+      let name=listRowName(row), time=listRowTime(row), operator=subject;
+      try{ await sleep(CFG.detailDelayMs); const dj=await fetchDetail(row);
+        if(dj){ const dn=extractDetailName(dj); if(dn) name=dn;
+          const dt=extractDetailTime(dj); if(dt) time=dt;
+          const dop=extractDetailOperator(dj); if(dop) operator=dop; } }
+      catch(e){ warn('详情#'+(i+1)+'失败：',e.message,'（用列表数据兜底）'); }
+      apps.push({name:name||'(未命名)', time:time||'', operator:operator||subject});
+      ok('['+(i+1)+'/'+allRows.length+'] '+(name||'(未命名)')+(time?('  · '+time):'')+'  · '+(operator||subject));
+      updateProgress(i+1, allRows.length, name||'(未命名)'); } }
+  else { log('无详情接口，使用列表数据（仅 3 字段）。');
+    allRows.forEach((row,i)=>{ apps.push({name:listRowName(row)||'(未命名)', time:listRowTime(row)||'', operator:pick(row,['unitName','mainUnitName','hostUnitName'])||subject}); updateProgress(i+1, allRows.length, listRowName(row)||'(未命名)'); }); }
+  const parseDate=s=>{ if(!s)return 0; const d=new Date(String(s).replace(/-/g,'/')); return isNaN(d)?0:d.getTime(); };
+  apps.sort((a,b)=>parseDate(b.time)-parseDate(a.time));
+  allApps.push({subject, crawledAt:new Date().toISOString(), source:location.href, count:apps.length, apps:apps});
+  log('['+(si+1)+'/'+subjects.length+'] '+subject+' 完成 · 本主体 '+apps.length+' 个 · 累计 '+allApps.reduce((s,x)=>s+x.count,0)+' 个');
+  if(crawlerCancelled.v){ warn('用户已取消，停止后续主体。'); break; }
+  } // end for-loop over subjects
+  const totalCount=allApps.reduce((s,x)=>s+x.count,0);
+  if(!totalCount){ finishPanel(false,'所有主体均未抓到数据'); return []; }
+  const json=JSON.stringify(allApps,null,2);
+  const isCancelled = crawlerCancelled.v;
+  const doneMsg = (isCancelled?'已取消（部分抓取）':'全部完成')+' · '+allApps.length+'/'+subjects.length+' 个主体 · 共 '+totalCount+' 个 APP';
+  setStage(isCancelled?'已取消':'已完成', isCancelled?'#f59e0b':'#10b981');
+  updateProgress(totalCount, totalCount, doneMsg);
+  console.groupCollapsed('%c[APP抓取] '+(isCancelled?'⚠️ 已取消':'✅ 全部完成')+'，共 '+totalCount+' 个 APP（点击展开 JSON）','color:'+(isCancelled?'#f59e0b':'#10b981')+';font-weight:bold;font-size:13px');
+  console.log(json); console.groupEnd();
+  try{ await navigator.clipboard.writeText(json); ok('📋 已复制到剪贴板'); }catch{ warn('剪贴板失败，用下载文件'); }
+  try{ const blob=new Blob([json],{type:'application/json'}); const a=document.createElement('a'); const url=URL.createObjectURL(blob); a.href=url; a.download='APP备案_批量'+allApps.length+'主体_'+totalCount+'个.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); ok('💾 已下载：'+a.download); }catch(e){ warn('下载失败：'+e.message); }
+  ok('完成！把 JSON 拖进 index.html 即可（多个主体会以标签切换展示）。');
+  finishPanel(!isCancelled, doneMsg); return allApps;
+})();
+</script>
+
+<!-- 诊断脚本源码（用于排查接口结构，输出真实字段名/分页参数） -->
+<script type="text/plain" id="diagSrc">
+/* 工信部 APP 备案 — 接口诊断脚本 */
+(function(){
+  if(window.__diagV1){ console.warn('诊断已安装，请刷新后重跑或继续操作。'); return; }
+  window.__diagV1 = true;
+  const BAR='====================';
+  const log=(t)=>console.log('%c'+t,'color:#6366f1;font-weight:bold');
+  const seen = new Map();  // url -> 详情
+  function describe(o, depth){
+    if(o==null) return String(o);
+    if(Array.isArray(o)) return '['+(o.length?describe(o[0],depth):'')+ (o.length>1?(' ...×'+o.length):'')+']';
+    if(typeof o==='object'){
+      const ks=Object.keys(o);
+      const parts=ks.slice(0,depth?12:8).map(k=>{
+        let v=o[k];
+        if(typeof v==='string' && v.length>30) v=v.slice(0,30)+'…';
+        else if(typeof v==='object') v=describe(v,1);
+        return k+':'+v;
+      });
+      return '{'+parts.join(', ')+'}';
+    }
+    return String(o).slice(0,40);
+  }
+  function handleResp(url, method, body, j){
+    if(!j || typeof j!=='object') return;
+    const isList = JSON.stringify(j).includes('"params"') && JSON.stringify(j).includes('list');
+    // 简单判断：含数组且数组元素是对象
+    let rowsArr=null;
+    (function findArr(o,d){ if(!o||d>4||rowsArr) return;
+      if(Array.isArray(o)&&o.length&&typeof o[0]==='object'&&!rowsArr){rowsArr=o;return;}
+      if(typeof o==='object') for(const k in o) findArr(o[k],d+1);
+    })(j,0);
+    const hasArr = !!rowsArr;
+    // 去重 + 记录
+    const key = method+' '+url.split('?')[0];
+    if(seen.has(key)) return;
+    seen.set(key, true);
+    log(BAR);
+    log('【接口】 '+method+' '+url);
+    if(body) log('【请求体】 '+body);
+    log('【顶层字段】 '+Object.keys(j).join(', '));
+    if(rowsArr){
+      log('【数组字段名】 找到 '+rowsArr.length+' 条记录');
+      log('【单条记录字段】 '+Object.keys(rowsArr[0]).join(', '));
+      log('【单条样例】 '+describe(rowsArr[0],0));
+      // 尝试找 total
+      const t = j.total||j.totalCount||(j.params&&(j.params.total||j.params.totalCount))||(j.data&&(j.data.total||j.data.totalCount));
+      if(t) log('【总数】 '+t);
+      // 列出可能的"名称/时间/ID"字段
+      const fields=Object.keys(rowsArr[0]);
+      const nameCands=fields.filter(f=>/name|名称|service/i.test(f));
+      const timeCands=fields.filter(f=>/time|date|日期|time/i.test(f));
+      const idCands=fields.filter(f=>/^(id|.*Id|.*sn|.*licence|.*Licence)$/i.test(f)||/id|sn|licence|编号/i.test(f));
+      if(nameCands.length) log('【可能的名称字段】 '+nameCands.join(', '));
+      if(timeCands.length) log('【可能的时间字段】 '+timeCands.join(', '));
+      if(idCands.length) log('【可能的ID字段】 '+idCands.join(', '));
+      log('👉 若这是列表接口，分页参数看上面【请求体】里的 pageNum/page 等');
+    } else {
+      // 单对象（详情）—— 完整打印顶层字段 + 完整 JSON（截断 2000 字符）+ 所有嵌套字段
+      log('【详情接口】 '+method+' '+url);
+      log('【详情顶层字段】 '+Object.keys(j).join(', '));
+      const inner = j.params&&typeof j.params==='object'&&!Array.isArray(j.params) ? j.params : (j.data&&typeof j.data==='object'&&!Array.isArray(j.data)?j.data:j);
+      log('【详情内容（截取）】 '+describe(inner,0));
+      // 打印详情完整 JSON（截断到 2000 字符避免刷屏）
+      const fullStr = JSON.stringify(j);
+      log('【详情完整 JSON（前 2000 字符）】');
+      console.log('%c'+fullStr.slice(0,2000)+(fullStr.length>2000?'\n... [共 '+fullStr.length+' 字符，已截断]':''), 'color:#0f172a;background:#f1f5f9;padding:4px 8px;border-radius:4px;');
+      // 递归列出所有嵌套字段（路径形式）
+      const allPaths=[];
+      (function wk(o, prefix){ if(!o||typeof o!=='object')return;
+        for(const k in o){
+          const path = prefix ? prefix+'.'+k : k;
+          const v = o[k];
+          if(Array.isArray(v)) { allPaths.push(path+' (数组, 长度'+v.length+')'); if(v.length && typeof v[0]==='object') wk(v[0], path+'[0]'); }
+          else if(typeof v==='object' && v!==null) { allPaths.push(path+' (对象)'); wk(v, path); }
+          else { allPaths.push(path+' = '+JSON.stringify(v)); }
+        }
+      })(j,'');
+      log('【详情所有字段（含路径与值）】');
+      allPaths.forEach(p => console.log('%c  '+p, 'color:#475569;'));
+      const allKeys=[];
+      (function wk2(o){ if(!o||typeof o!=='object')return; for(const k in o){ allKeys.push(k); if(typeof o[k]==='object'&&!Array.isArray(o[k])) wk2(o[k]); } })(inner);
+      const nameCands=allKeys.filter(f=>/serviceName|服务名称|appName|应用名称|名称/i.test(f));
+      if(nameCands.length) log('★【可能的服务名称字段】 '+[...new Set(nameCands)].join(', '));
+      log('👉 请把上面【详情完整 JSON】或【详情所有字段】整段复制发我，以确认服务名称字段名');
+    }
+    log(BAR+'\n');
+  }
+  // hook fetch
+  const of=window.fetch;
+  window.fetch=async function(i,init){ const r=await of.apply(this,arguments);
+    try{ const u=typeof i==='string'?i:(i&&i.url); if(/miit\.gov\.cn/i.test(u)){
+      const c=r.clone(); const t=await c.text(); let j=null; try{j=JSON.parse(t);}catch(e){}
+      if(j) handleResp(u,(init&&init.method)||'GET',init&&init.body?JSON.stringify(init.body):null,j);
+    }}catch(e){} return r; };
+  // hook XHR
+  const oo=XMLHttpRequest.prototype.open, os=XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.open=function(m,u){ this.__u=u;this.__m=m;return oo.apply(this,arguments); };
+  XMLHttpRequest.prototype.send=function(b){ this.addEventListener('load',()=>{
+    try{ if(!/miit\.gov\.cn/i.test(this.__u))return; let j=null; try{j=JSON.parse(this.responseText);}catch(e){}
+      if(j) handleResp(this.__u,this.__m,b?String(b):null,j);
+    }catch(e){} }); return os.apply(this,arguments); };
+  console.log('%c🔧 诊断已就绪','color:#10b981;font-weight:bold;font-size:14px');
+  console.log('%c现在请：1) 搜索主体（出现列表） 2) 点击任意一条「详情」。然后把下方打印的【诊断报告】整段复制发我。','color:#6366f1;font-size:13px');
+})();
+</script>
+
+<script src="../qimai/qimai-web/ext-version.js?v=2.11.2" onerror="window.__EXTVER_FILE_FAILED__=1"></script>
+<script>
+/* 兜底：共享版本文件不可用（离线/部署缺文件）时，本地补齐同样的规则 */
+(function(){
+  var V='2.11.2';
+  if(!window.TOOL_EXT_VERSION)window.TOOL_EXT_VERSION=V;
+  if(!window.TOOL_EXT_VERSION_COMPATIBLE){
+    window.TOOL_EXT_VERSION_COMPATIBLE=function(a,b){
+      a=String(a==null?'':a).trim();b=String(b==null?'':b).trim()||V;
+      return !!a&&a===b;
+    };
+  }
+  if(!window.TOOL_EXT_VERSION_EXACT){
+    window.TOOL_EXT_VERSION_EXACT=function(a){return String(a==null?'':a).trim()===V};
+  }
+})();
+</script>
+<script>
+/* ============ 状态 ============ */
+const STORE_KEY = 'appbeian_data_v1';
+let subjects = [];
+let activeIdx = 0;
+let keyword = '';
+
+/* ============ 工具函数 ============ */
+const $ = id => document.getElementById(id);
+const esc = s => (s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg,type){
+  const t=$('toast'); t.textContent=msg; t.className='toast show '+(type||'');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.className='toast '+(type||''),2400);
+}
+function parseDate(s){ if(!s) return null; const d=new Date(String(s).replace(/-/g,'/')); return isNaN(d)?null:d; }
+function fmtDate(s){ const d=parseDate(s); if(!d) return s||'—'; const p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
+function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(subjects)); }catch(e){} }
+function load(){
+  try{
+    const r=localStorage.getItem(STORE_KEY);
+    const parsed=r?JSON.parse(r):[];
+    subjects=Array.isArray(parsed)?parsed.map(normalizeSubject).filter(Boolean):[];
+  }catch(e){ subjects=[]; }
+}
+
+/* ============ 数据规范化 ============ */
+function normalizeApp(a){
+  const pick = (keys)=>{ for(const k of keys){ if(a[k]!=null && a[k]!=='') return a[k]; } return ''; };
+  // 只保留 3 字段：服务名称(name) / 审核通过日期(time) / 主办单位名称(operator)
+  // 字段名兼容旧 JSON：name 兼容 appName 等；time 兼容 updateRecordTime/auditTime 等；operator 兼容 mainUnitName/unitName 等
+  return {
+    name:     pick(['name','serviceName','appName','app_name','APP名称','appname','服务名称']),
+    time:     pick(['time','auditPassTime','auditTime','auditDate','checkTime','checkDate','passTime',
+                    'updateRecordTime','timeDay','recordTime','createTime','date','备案时间','时间','审核通过日期','审核日期']),
+    operator: pick(['operator','unitName','mainUnitName','hostUnitName','sponsorName','运营者','主体','主办单位名称','主办单位'])
+  };
+}
+function normalizeSubject(raw){
+  if(!raw) return null;
+  let subject='', crawledAt='', apps=[];
+  if(Array.isArray(raw)){ apps=raw; }
+  else if(Array.isArray(raw.apps)){ subject=raw.subject||raw.unitName||raw.name||''; crawledAt=raw.crawledAt||''; apps=raw.apps; }
+  else if(raw.subject||raw.unitName||raw.name){ subject=raw.subject||raw.unitName||raw.name||''; crawledAt=raw.crawledAt||''; apps=raw.apps||[]; }
+  else { const keys=Object.keys(raw); if(keys.length && Array.isArray(raw[keys[0]])){ subject=keys[0]; apps=raw[keys[0]]; } }
+  if(!apps.length) return null;
+  apps = apps.map(normalizeApp).filter(a=>a.name||a.time);
+  if(!apps.length) return null;
+  if(!subject) subject='未命名主体';
+  return {subject, crawledAt: crawledAt||new Date().toISOString(), apps};
+}
+
+/* ============ 导入 ============ */
+function importData(raw, opts={}){
+  let list=[]; const arr = Array.isArray(raw) ? raw : [raw];
+  for(const it of arr){ const n = normalizeSubject(it); if(n) list.push(n); }
+  if(!list.length){ toast('未能解析出有效数据，请检查格式','err'); return false; }
+  if(opts.replace){ subjects = list; activeIdx=0; }
+  else {
+    for(const n of list){
+      const i = subjects.findIndex(s=>s.subject===n.subject);
+      if(i>=0){ subjects[i]=n; toast(`已更新「${n.subject}」`,'ok'); }
+      else { subjects.push(n); toast(`已接收「${n.subject}」（${n.apps.length} 个 APP）`,'ok'); }
+    }
+    activeIdx = subjects.findIndex(s=>s.subject===list[0].subject);
+    if(activeIdx<0) activeIdx=0;
+  }
+  save(); render(); return true;
+}
+
+/* ============ Tab 切换 ============ */
+function openTab(tab, shouldScroll=false){
+  const target=tab==='data'?$('tabData'):$('tabBookmark');
+  if(shouldScroll&&target) target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+}
+
+/* ============ 渲染 ============ */
+function render(){
+  renderSubjects();
+  updateHeroSummary();
+  if(!subjects.length){
+    $('emptyPanel').style.display='block'; $('mainPanel').style.display='none'; return;
+  }
+  $('emptyPanel').style.display='none'; $('mainPanel').style.display='block';
+  renderStats(); renderApps();
+}
+function updateHeroSummary(){
+  const totalApps=subjects.reduce((sum,subject)=>sum+(Array.isArray(subject.apps)?subject.apps.length:0),0);
+  if($('heroSummary')) $('heroSummary').textContent=`${subjects.length} 个主体 · ${totalApps} 个 APP`;
+  if($('heroCount')) $('heroCount').textContent=subjects.length?`已采集 ${totalApps} 条`:'等待采集';
+}
+function renderSubjects(){
+  const bar=$('subjectBar'); bar.innerHTML='';
+  subjects.forEach((s,i)=>{
+    const c=document.createElement('button');
+    c.className='chip'+(i===activeIdx?' active':'');
+    c.innerHTML=`<span>${esc(s.subject)}</span><span class="cnt">${s.apps.length}</span>`;
+    if(subjects.length>1){
+      const x=document.createElement('span'); x.className='x'; x.textContent='×'; x.title='移除该主体';
+      x.onclick=(e)=>{e.stopPropagation(); removeSubject(i);}; c.appendChild(x);
+    }
+    c.onclick=()=>{ activeIdx=i; render(); }; bar.appendChild(c);
+  });
+}
+function removeSubject(i){
+  const name=subjects[i].subject;
+  if(!confirm(`确认移除「${name}」？`)) return;
+  subjects.splice(i,1);
+  if(activeIdx>=subjects.length) activeIdx=Math.max(0,subjects.length-1);
+  save(); render(); toast(`已移除「${name}」`);
+}
+function curSubject(){ return subjects[activeIdx]; }
+function renderStats(){
+  const s=curSubject(); if(!s) return;
+  const apps=[...s.apps].sort((a,b)=>parseDate(b.time)-parseDate(a.time));
+  const dates=apps.map(a=>parseDate(a.time)).filter(Boolean);
+  const latest=dates.length?new Date(Math.max(...dates)):null;
+  const earliest=dates.length?new Date(Math.min(...dates)):null;
+  let span='';
+  if(latest&&earliest){ const y=(latest.getFullYear()-earliest.getFullYear()); const m=(latest.getMonth()-earliest.getMonth());
+    const totalM=y*12+m; span=totalM<=0?'同月内':(y>0?`${y}年`:'')+(m>0?`${m}个月`:'')||'不足1月'; }
+  const stat=(k,v,sub)=>`<div class="stat"><div class="k">${k}</div><div class="v">${v}</div>${sub?`<div class="sub">${sub}</div>`:''}</div>`;
+  $('stats').innerHTML=
+    stat('APP 总数', apps.length, `主体：${esc(s.subject)}`)+
+    stat('最近备案', latest?fmtDate(latest):'—')+
+    stat('最早备案', earliest?fmtDate(earliest):'—')+
+    stat('时间跨度', span||'—');
+}
+function renderApps(){
+  const s=curSubject(); if(!s) return;
+  let apps=[...s.apps].sort((a,b)=>(parseDate(b.time)||0)-(parseDate(a.time)||0));
+  if(keyword){ const kw=keyword.toLowerCase();
+    apps=apps.filter(a=>String(a.name).toLowerCase().includes(kw)||String(a.operator||'').toLowerCase().includes(kw)); }
+  const box=$('appContainer');
+  if(!apps.length){ box.innerHTML='<div class="noresult">没有匹配的 APP 😶</div>'; return; }
+  const rows=apps.map((a,idx)=>{
+    const d=parseDate(a.time);
+    return `<tr>
+      <td class="t-idx">${idx+1}</td>
+      <td class="t-name">${esc(a.name)||'<span class="t-empty">（未命名）</span>'}</td>
+      <td class="t-time">${d?fmtDate(a.time):esc(a.time)||'<span class="t-empty">—</span>'}</td>
+      <td class="t-op">${esc(a.operator)||'<span class="t-empty">—</span>'}</td>
+    </tr>`;
+  }).join('');
+  box.innerHTML = `<div class="table-wrap"><table class="app-table">
+    <caption class="sr-only">${esc(s.subject)}的 APP 备案列表，按审核通过日期从新到旧排序</caption>
+    <thead><tr>
+      <th>序号</th>
+      <th>服务名称</th>
+      <th>审核通过日期</th>
+      <th>主办单位名称</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div>`;
+}
+
+/* ============ 导出 ============ */
+function download(filename, text, mime){
+  const blob=new Blob([text],{type:mime||'text/plain;charset=utf-8'}); const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=filename; document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+function exportCsv(){
+  if(!subjects.length) return;
+  const head=['序号','查询主体','服务名称','审核通过日期','主办单位名称'];
+  let number=0;
+  const rows=[];
+  subjects.forEach(subject=>{
+    [...subject.apps].sort((a,b)=>(parseDate(b.time)||0)-(parseDate(a.time)||0)).forEach(app=>{
+      rows.push([++number,subject.subject,app.name,fmtDate(app.time),app.operator]);
+    });
+  });
+  const csv='\ufeff'+[head,...rows].map(r=>r.map(c=>`"${String(c==null?'':c).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  download(`APP备案_${subjects.length}个主体_${rows.length}条.csv`, csv,'text/csv;charset=utf-8'); toast('已下载全部备案表格','ok');
+}
+
+/* ============ 结果操作 ============ */
+$('searchInput').oninput=(e)=>{ keyword=e.target.value.trim(); renderApps(); };
+$('btnExportCsv').onclick=exportCsv;
+$('btnClear').onclick=()=>{ if(!confirm('确认清空所有已采集的主体数据？此操作不可撤销。')) return; subjects=[]; activeIdx=0; save(); render(); toast('已清空'); };
+
+/* ============ 统一扩展：APP 备案配置与回传 ============ */
+(function setupBeianExtension(){
+  // 版本号来自共享文件 qimai-web/ext-version.js（三页统一），避免各页写死造成漂移
+  const EXPECTED_VERSION=window.TOOL_EXT_VERSION||'2.11.2';
+  const extVerOk=v=>window.TOOL_EXT_VERSION_COMPATIBLE(v,EXPECTED_VERSION);
+  const CONFIG_KEY='appbeian_capture_config_v1';
+  const nonce=Math.random().toString(36).slice(2)+Date.now().toString(36);
+  let extensionReady=false;
+  let versionUpdateNotified=false;
+  let taskActive=false;
+  let taskPaused=false;
+
+  const installSteps=[
+      {title:'保存扩展文件夹',text:'点下方按钮选择保存位置，自动创建完整扩展文件夹；同一份文件夹在 Chrome / Edge 等 Chromium 内核浏览器通用，无需解压。',action:'save',label:'📁 直接保存完整扩展（无需解压）'},
+      {title:'打开扩展管理页',text:'复制管理页地址后粘贴到浏览器地址栏并回车。',action:'open',label:'📋 复制扩展管理页地址'},
+      {title:'开启开发者模式',text:'Chrome：扩展管理页右上角「开发者模式」；Edge：左侧「开发人员模式」。'},
+      {title:'加载扩展',text:'Chrome 点「加载已解压的扩展程序」；Edge 点「加载解压缩的扩展」→ 选择刚保存的文件夹。'}
+    ]
+
+  const STATUS_KEY='beianStatusText:v1';
+  function saveStatusText(text,mode){try{localStorage.setItem(STATUS_KEY,JSON.stringify({text:text,mode:mode||''}))}catch(e){}}
+  function restoreStatusText(){try{const raw=localStorage.getItem(STATUS_KEY);if(!raw)return;const d=JSON.parse(raw);if(d&&d.text){setStatus(d.text,d.mode||'');}}catch(e){}}
+  function setStatus(text,type=''){
+    const box=$('beianStatus');
+    box.textContent=text;
+    box.className='capture-status '+type;
+    saveStatusText(text,type);
+  }
+  function setTaskControls(active,paused=false){
+    taskActive=!!active;
+    taskPaused=!!paused;
+    $('btnStartBeian').disabled=taskActive||!extensionReady;
+    $('btnPauseBeian').hidden=!taskActive;
+    $('btnPauseBeian').textContent=taskPaused?'继续':'暂停';
+    $('btnPauseBeian').disabled=false;
+    $('btnStopBeian').hidden=!taskActive;
+    $('btnStopBeian').disabled=false;
+  }
+  function uniqueSubjects(value){
+    return [...new Set(String(value||'').split(/[\n,，;；]/).map(item=>item.trim()).filter(Boolean))].slice(0,50);
+  }
+  function renderInstallFlow(){
+    const box=$('beianInstallFlow');
+    box.hidden=false;
+    box.className='install-flow';
+    // 已取消浏览器选择：保存出来的文件夹对 Chrome / Edge 等 Chromium 内核浏览器通用
+    box.innerHTML=`<div class="install-head"><div><h3>安装统一采集扩展</h3><p>本页即可完成安装，不需要跳转到七麦页面。扩展文件夹对 Chrome / Edge 通用。</p></div><span class="install-version">v${EXPECTED_VERSION}</span></div>
+      <div class="install-steps" id="beianInstallSteps"></div>`;
+    const steps=$('beianInstallSteps');
+    installSteps.forEach((step,index)=>{
+      const item=document.createElement('div');
+      item.className='install-step';
+      item.innerHTML=`<span class="install-number">${index+1}</span><div><strong>${step.title}</strong><span>${step.text}</span></div>`;
+      if(step.action){
+        const action=document.createElement('button');
+        action.type='button';
+        action.className='install-action';
+        action.textContent=step.label;
+        action.onclick=step.action==='save'?saveExtensionFolder
+          :(step.action==='open'?openBeianManagerOneClick:()=>copyExtensionUrl(step.url));
+        item.lastElementChild.appendChild(action);
+      }
+      steps.appendChild(item);
+    });
+  }
+  function browserExtensionsUrl(){
+    const ua=navigator.userAgent||'';
+    if(/Edg\//.test(ua))return 'edge://extensions/';
+    if(/OPR\//.test(ua))return 'opera://extensions/';
+    if(/Brave/.test(ua))return 'brave://extensions/';
+    if(/Vivaldi/.test(ua))return 'vivaldi://extensions/';
+    return 'chrome://extensions/';
+  }
+  // 浏览器禁止网页跳转内部地址，因此只复制地址，由用户粘贴到地址栏。
+  function openBeianManagerOneClick(){
+    const target=browserExtensionsUrl();
+    copyExtensionUrl(target);
+  }
+  async function copyExtensionUrl(url){
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText) await navigator.clipboard.writeText(url);
+      else{
+        const area=document.createElement('textarea');area.value=url;document.body.appendChild(area);area.select();document.execCommand('copy');area.remove();
+      }
+      localStorage.setItem('beianSetupStage','waiting-install');
+      setStatus('网址已复制，请粘贴到地址栏并回车：'+url,'ok');
+    }catch(error){setStatus('复制失败，请手动输入：'+url,'err')}
+  }
+  function extensionFiles(){
+    return ['manifest.json','background.js','beian-runner.js','content-beian.js','content-qimai.js','content-tool.js','diandian-api-bridge.js','diandian-api-main.js','diandian-worker.html','diandian-worker.js','icon16.png','icon48.png','icon128.png','popup.html','popup.js'];
+  }
+
+  // 保存扩展文件夹：进度浮层（避免等待过久被误判为"没有下载"）
+  var extSaveBusy=false,extProgressHideTimer=null;
+function extProgressShow(title){var el=document.getElementById('extProgress');if(!el)return;clearTimeout(extProgressHideTimer);document.getElementById('extProgressTitle').textContent=title||'正在保存扩展文件夹';document.getElementById('extProgressBar').style.width='0%';document.getElementById('extProgressText').textContent='准备中…';el.hidden=false}
+function extProgressSet(done,total,text,phase){var el=document.getElementById('extProgress');if(!el)return;var ratio=Math.min(1,Math.max(0,done/Math.max(1,total))),percent=Math.round(phase==='download'?ratio*50:50+ratio*50);document.getElementById('extProgressBar').style.width=percent+'%';document.getElementById('extProgressText').textContent=(text||'')+'（'+done+'/'+total+'） · '+percent+'%'}
+async function extProgressDone(text,total){var el=document.getElementById('extProgress');if(!el)return;document.getElementById('extProgressTitle').textContent='扩展文件夹保存完成';extProgressSet(total,total,text||'完成');await new Promise(function(resolve){setTimeout(resolve,350)});clearTimeout(extProgressHideTimer);extProgressHideTimer=setTimeout(function(){el.hidden=true},1500)}
+function extProgressFail(text){var el=document.getElementById('extProgress');if(!el)return;clearTimeout(extProgressHideTimer);document.getElementById('extProgressText').textContent='失败：'+text;extProgressHideTimer=setTimeout(function(){el.hidden=true},2600)}
+
+async function fetchExtensionFile(base,name){
+    let lastError;
+    for(let attempt=1;attempt<=3;attempt++){
+      const controller=typeof AbortController==='function'?new AbortController():null;
+      const timer=controller?setTimeout(()=>controller.abort(),15000):null;
+      try{
+        const url=base+name+'?v='+encodeURIComponent(EXPECTED_VERSION);
+        const response=await fetch(url,{cache:'no-store',signal:controller?controller.signal:undefined});
+        if(!response.ok)throw new Error('HTTP '+response.status);
+        const blob=await response.blob();
+        if(!blob.size)throw new Error('文件内容为空');
+        if(timer)clearTimeout(timer);
+        return blob;
+      }catch(error){
+        if(timer)clearTimeout(timer);
+        lastError=error;
+        if(attempt<3)await new Promise(resolve=>setTimeout(resolve,attempt*350));
+      }
+    }
+    throw new Error(`扩展资源下载失败：${name}（已重试 3 次，${lastError&&lastError.message||'网络异常'}）`);
+  }
+  async function fetchExtensionFiles(files,base){
+    let completed=0;
+    return Promise.all(files.map(async name=>{
+      const blob=await fetchExtensionFile(base,name);
+      completed++;
+      extProgressSet(completed,files.length,'正在并行下载扩展文件','download');
+      return blob;
+    }));
+  }
+
+  async function writeExtensionFile(directory,name,data){
+    const handle=await directory.getFileHandle(name,{create:true});
+    const writable=await handle.createWritable();
+    await writable.write(data);
+    await writable.close();
+  }
+  function extensionIcon(size){
+    return new Promise(resolve=>{
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+      const context=canvas.getContext('2d');
+      const gradient=context.createLinearGradient(0,0,size,size);gradient.addColorStop(0,'#111827');gradient.addColorStop(1,'#4b5563');
+      context.fillStyle=gradient;
+      if(context.roundRect){context.beginPath();context.roundRect(0,0,size,size,size*.22);context.fill()}else context.fillRect(0,0,size,size);
+      context.fillStyle='#fff';context.font=`bold ${Math.round(size*.52)}px sans-serif`;context.textAlign='center';context.textBaseline='middle';context.fillText('A',size/2,size/2+size*.04);
+      canvas.toBlob(resolve,'image/png');
+    });
+  }
+  async function saveExtensionFolder(){
+    if(extSaveBusy)return;
+    if(!window.showDirectoryPicker){
+      setStatus('当前页面环境不支持直接创建文件夹。请使用最新版 Chrome 或 Edge，并通过 HTTPS 页面打开本工具。','err');
+      return;
+    }
+    // 注意：showDirectoryPicker 必须在用户手势有效期内调用（await 之后再调用会报 "Must be handling a user gesture"）
+    let downloads;
+    extSaveBusy=true;
+    try{
+      downloads=await window.showDirectoryPicker({mode:'readwrite',startIn:'downloads'});
+    }catch(error){
+      extSaveBusy=false;
+      if(error&&error.name==='AbortError'){setStatus('已取消保存扩展文件夹。','warn');return}
+      setStatus('保存文件夹失败：'+(error.message||error),'err');return;
+    }
+    extProgressShow('正在保存扩展文件夹');
+    try{
+      const files=extensionFiles();
+      extProgressSet(0,files.length,'正在并行下载扩展文件','download');
+      const payloads=await fetchExtensionFiles(files,'../qimai/qimai-extension/');
+      const manifest=JSON.parse(await payloads[files.indexOf('manifest.json')].text());
+      if(manifest.version!==EXPECTED_VERSION)throw new Error('部署的扩展资源版本不一致，请刷新页面或重新部署完整项目后重试');
+      extProgressSet(0,files.length,'文件读取完成，正在写入所选文件夹…');
+      const folderName='APP数据采集助手-v'+EXPECTED_VERSION;
+      const directory=await downloads.getDirectoryHandle(folderName,{create:true});
+      for(let index=0;index<files.length;index++){
+        await writeExtensionFile(directory,files[index],payloads[index]);
+        extProgressSet(index+1,files.length,'正在写入 '+files[index]);
+      }
+      await extProgressDone('已保存到「'+folderName+'」文件夹',files.length);
+      localStorage.setItem('beianSetupStage','waiting-install');
+      setStatus(`下载保存完成：已在所选位置创建“${folderName}”文件夹。下一步复制扩展管理页网址。`,'ok');
+      toast('扩展文件夹下载保存完成','ok');
+      window.alert(`扩展下载保存成功！\n\n已自动创建文件夹：${folderName}\n请在扩展管理页加载此文件夹。`);
+    }catch(error){
+      if(error&&error.name==='AbortError'){extProgressFail('已取消');setStatus('已取消保存扩展文件夹。','warn');return}
+      extProgressFail(error.message||String(error));
+      setStatus('保存扩展文件夹失败：'+(error.message||error),'err');
+    }finally{extSaveBusy=false}
+  }
+  function filterRange(list,range){
+    if(range==='all') return list;
+    const months=Number(range)||1;
+    const cutoff=new Date();
+    cutoff.setMonth(cutoff.getMonth()-months);
+    cutoff.setHours(0,0,0,0);
+    return list.map(raw=>{
+      const normalized=normalizeSubject(raw);
+      if(!normalized) return null;
+      normalized.apps=normalized.apps.filter(app=>{
+        const date=parseDate(app.time);
+        return date&&date>=cutoff;
+      });
+      return normalized.apps.length?normalized:null;
+    }).filter(Boolean);
+  }
+  function saveConfig(){
+    try{
+      localStorage.setItem(CONFIG_KEY,JSON.stringify({
+        subjects:$('beianSubjects').value,
+        range:$('beianRange').value,
+        subjectDelay:$('beianSubjectDelay').value
+      }));
+    }catch(error){}
+  }
+  function restoreConfig(){
+    try{
+      const config=JSON.parse(localStorage.getItem(CONFIG_KEY)||'{}');
+      if(config.subjects) $('beianSubjects').value=config.subjects;
+      if(['1','3','6','12','all'].includes(String(config.range))) $('beianRange').value=String(config.range);
+      if(['smart','10','15','20','30','45'].includes(String(config.subjectDelay))) $('beianSubjectDelay').value=String(config.subjectDelay);
+    }catch(error){}
+  }
+  window.addEventListener('message',event=>{
+    const data=event.data;
+    if(!data||data.source!=='qimai-extension') return;
+    if(data.type==='extension-ready'){
+      if(!extVerOk(data.version)){
+        extensionReady=false;
+        $('beianExtensionTitle').textContent='统一扩展需要更新';
+        $('beianExtensionText').textContent=`检测到 ${data.version||'未知版本'}，当前页面需要 ${EXPECTED_VERSION}。`;
+        renderInstallFlow();
+        const updateText=`扩展版本 ${data.version||'未知'} 与部署版本 ${EXPECTED_VERSION} 不一致，已暂停使用。请下载最新扩展并在扩展管理页重新加载后再使用。`;
+        setStatus(updateText,'warn');
+        if(!versionUpdateNotified){versionUpdateNotified=true;setTimeout(()=>window.alert('发现扩展更新\n\n'+updateText),0)}
+        return;
+      }
+      extensionReady=true;
+      $('beianInstallFlow').hidden=true;
+      setTaskControls(taskActive,taskPaused);
+      $('beianExtensionTitle').textContent='统一扩展已连接';
+      $('beianExtensionText').textContent=`版本 ${data.version}，可同时用于 APP 备案与七麦数据采集。`;
+      const stage=localStorage.getItem('beianSetupStage');
+      if(stage==='waiting-install'){
+        localStorage.removeItem('beianSetupStage');
+        setStatus('扩展安装完成。请在浏览器工具栏中固定“APP 数据采集助手”，然后即可开始采集。','ok');
+      }else setStatus('准备就绪。输入主体并选择日期范围后即可开始。','ok');
+      return;
+    }
+    if(data.nonce!==nonce) return;
+    if(data.type==='beian-started'){
+      const response=data.response||{};
+      if(response.success){
+        setTaskControls(true,false);
+        setStatus('已打开工信部备案页。扩展正在选择 APP 并逐个查询主体。','ok');
+      }else{
+        setStatus('启动失败：'+(response.error||'扩展无响应'),'err');
+        $('btnStartBeian').disabled=!extensionReady;
+      }
+    }
+    if(data.type==='beian-progress'){
+      const isVerification=data.status==='verification';
+      const isError=data.status==='error';
+      const isPaused=data.status==='paused';
+      const isStopping=data.status==='stopping';
+      if(!isError) setTaskControls(true,isPaused);
+      setStatus(data.detail||'备案任务进行中…',isError?'err':(isVerification||isPaused||data.status==='cooldown')?'warn':'ok');
+      if(isError) setTaskControls(false,false);
+      if(isStopping){
+        $('btnPauseBeian').disabled=true;
+        $('btnStopBeian').disabled=true;
+      }
+    }
+    if(data.type==='beian-state'){
+      if(data.active){
+        setTaskControls(true,data.control==='pause'||data.status==='paused');
+        setStatus(data.detail||'备案任务正在运行。',data.status==='paused'?'warn':'ok');
+      }else setTaskControls(false,false);
+    }
+    if(data.type==='beian-control-result'){
+      const response=data.response||{};
+      if(!response.success){
+        setStatus('控制失败：'+(response.error||'扩展无响应'),'err');
+        setTaskControls(taskActive,taskPaused);
+      }
+    }
+    if(data.type==='beian-result'){
+      const range=String(data.range||$('beianRange').value);
+      const filtered=filterRange(Array.isArray(data.result)?data.result:[],range);
+      subjects=[];
+      save();
+      if(filtered.length){
+        importData(filtered,{replace:true});
+        openTab('data',true);
+        const count=filtered.reduce((sum,item)=>sum+item.apps.length,0);
+        if(data.partial){
+          setStatus(`任务已终止，但已保存并展示 ${count} 条完成数据。原因：${data.error||'采集未完成'}`,'warn');
+          toast(`已保留 ${count} 条部分结果`,'ok');
+        }else{
+          setStatus(`采集完成，已按日期范围保留 ${count} 条备案。`,'ok');
+          toast(`已接收 ${count} 条备案数据`,'ok');
+        }
+      }else{
+        render();
+        setStatus(data.partial?(data.error||'任务已终止，暂无可保存的完成数据。'):'采集完成，但所选日期范围内没有可显示的备案记录。','warn');
+      }
+      setTaskControls(false,false);
+    }
+  });
+  $('btnStartBeian').onclick=()=>{
+    const names=uniqueSubjects($('beianSubjects').value);
+    if(!names.length){setStatus('请先输入至少一个主体名称。','err');$('beianSubjects').focus();return}
+    saveConfig();
+    subjects=[];
+    activeIdx=0;
+    save();
+    render();
+    setTaskControls(true,false);
+    setStatus('正在清除旧备案缓存并打开工信部备案页…','ok');
+      window.postMessage({
+        source:'company-tool',
+        type:'start-beian-capture',
+        nonce,
+        extensionVersion:EXPECTED_VERSION,
+      subjects:names,
+      range:$('beianRange').value,
+      subjectDelay:$('beianSubjectDelay').value,
+      toolUrl:location.href
+    },'*');
+  };
+  $('btnPauseBeian').onclick=()=>{
+    const action=taskPaused?'resume':'pause';
+    $('btnPauseBeian').disabled=true;
+    setStatus(action==='pause'?'正在暂停并保存当前断点…':'正在从断点继续…','warn');
+    window.postMessage({source:'company-tool',type:'beian-control',nonce,extensionVersion:EXPECTED_VERSION,action},'*');
+  };
+  $('btnStopBeian').onclick=()=>{
+    if(!confirm('确认停止当前备案采集？已完成和已保存到断点的数据会保留。')) return;
+    $('btnPauseBeian').disabled=true;
+    $('btnStopBeian').disabled=true;
+    setStatus('正在安全停止并整理已采集数据…','warn');
+    window.postMessage({source:'company-tool',type:'beian-control',nonce,extensionVersion:EXPECTED_VERSION,action:'stop'},'*');
+  };
+  $('btnClearBeianCache').onclick=()=>{
+    if(!confirm('确认清除本页已缓存的服务名称、审核通过日期和主办单位名称？')) return;
+    localStorage.removeItem(STORE_KEY);
+    subjects=[];
+    activeIdx=0;
+    keyword='';
+    $('searchInput').value='';
+    render();
+    setStatus('历史备案缓存已清除，主体输入和日期配置仍保留。','ok');
+    toast('历史备案缓存已清除','ok');
+  };
+  restoreStatusText();
+  $('beianSubjects').addEventListener('change',saveConfig);
+  $('beianRange').addEventListener('change',saveConfig);
+  $('beianSubjectDelay').addEventListener('change',saveConfig);
+  restoreConfig();
+  renderInstallFlow();
+  // 扩展探测：持续约 15 秒（扩展注入稍慢时不再误报"未安装"），并在窗口重新获得焦点时自愈重试
+  let probeTimer=null,probeTries=0;
+  // 通道①：内容脚本会把扩展版本写进 <html data-ext-ready="…">，与页面共享同一个 document，
+  // 可【同步】读取，完全不受 postMessage 时序影响。命中后合成一条 extension-ready，
+  // 复用下方既有的消息处理逻辑（含版本校验与 UI 更新），避免两套代码不一致。
+  const readExtFromDom=()=>{try{return document.documentElement.getAttribute('data-ext-ready')||''}catch(e){return ''}};
+  const probeOnce=()=>{
+    const domVersion=readExtFromDom();
+    if(domVersion){
+      try{window.dispatchEvent(new MessageEvent('message',{data:{source:'qimai-extension',type:'extension-ready',version:domVersion}}))}catch(e){}
+      return true;
+    }
+    window.postMessage({source:'company-tool',type:'check-extension',nonce,extensionVersion:EXPECTED_VERSION},'*');
+    return false;
+  };
+    // 通道⓪：固定扩展 ID + 图标探测 —— 不依赖内容脚本注入，可直接判断「扩展是否已安装并启用」。
+  function probeInstalledByIcon(cb){
+    const id=window.TOOL_EXT_ID||'';
+    if(!id){cb('unknown');return}
+    let done=false;
+    const img=new Image();
+    const t=setTimeout(()=>{if(!done){done=true;cb('unknown')}},1500);
+    img.onload=()=>{if(!done){done=true;clearTimeout(t);cb('installed')}};
+    img.onerror=()=>{if(!done){done=true;clearTimeout(t);cb('missing')}};
+    img.src='chrome-extension://'+id+'/icon16.png?ts='+Date.now();
+  }
+const startProbe=()=>{
+    if(extensionReady)return;
+    if(probeTimer)clearTimeout(probeTimer);
+    probeTries=0;
+    if(probeOnce())return;
+    setStatus('正在检测扩展…（通常 1 秒内完成）','warn');
+    probeInstalledByIcon(function(state){
+      window.__iconState=state;
+      if(state==='missing'&&!extensionReady){clearTimeout(probeTimer);showBeianProbeFail(state);return}
+    });
+    var steps=[250,250,300,400,500,600];
+    var i=0;
+    const tick=()=>{
+      if(extensionReady){clearTimeout(probeTimer);return}
+      probeTries++;
+      if(probeOnce()){clearTimeout(probeTimer);return}
+      i++;
+      if(i<steps.length){probeTimer=setTimeout(tick,steps[i])}
+      else{clearTimeout(probeTimer);showBeianProbeFail(window.__iconState||'unknown')}
+    };
+    probeTimer=setTimeout(tick,steps[0]);
+  };
+  function showBeianProbeFail(iconState){
+    if(iconState==='installed'){
+      $('beianExtensionTitle').textContent='扩展已安装，但内容脚本未注入';
+      $('beianExtensionText').textContent='请：① 本地文件打开的——在扩展详情页打开「允许访问文件网址」；② 本页在装扩展前已打开——刷新本页一次；然后点下方「重新检测扩展」。';
+      setStatus('扩展已安装并启用，但内容脚本未注入本页（本地文件需开「允许访问文件网址」）。','warn');
+    }else{
+      $('beianExtensionTitle').textContent='未检测到统一扩展';
+      $('beianExtensionText').textContent='未安装、已停用或版本不符。请按上方步骤保存并加载扩展文件夹，然后点「重新检测扩展」。';
+      setStatus('未检测到扩展（未安装或已停用），请按步骤安装后点「重新检测扩展」。','warn');
+    }
+  }
+  startProbe();
+  window.addEventListener('focus',()=>{if(!extensionReady)startProbe()});
+  const recheckBtn=$('btnRecheckBeian');
+  if(recheckBtn)recheckBtn.onclick=()=>{setStatus('正在重新检测扩展…','warn');startProbe()};
+})();
+
+/* ============ 视频背景：仅使用 requestAnimationFrame 控制透明度 ============ */
+(function setupVideoBackground(){
+  const video=$('heroVideo');
+  if(!video) return;
+  let animationFrameId=null;
+  let restartTimer=null;
+  let currentOpacity=0;
+  let fadingOutRef=false;
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+
+  function setOpacity(value){
+    currentOpacity=Math.max(0,Math.min(1,value));
+    video.style.opacity=String(currentOpacity);
+  }
+  function cancelFade(){
+    if(animationFrameId!==null){
+      cancelAnimationFrame(animationFrameId);
+      animationFrameId=null;
+    }
+  }
+  function fadeTo(target,duration=250){
+    cancelFade();
+    const parsed=Number.parseFloat(video.style.opacity);
+    const from=Number.isFinite(parsed)?parsed:currentOpacity;
+    if(reducedMotion.matches||duration<=0){
+      setOpacity(target);
+      return;
+    }
+    const startedAt=performance.now();
+    const step=now=>{
+      const progress=Math.min(1,(now-startedAt)/duration);
+      setOpacity(from+(target-from)*progress);
+      if(progress<1) animationFrameId=requestAnimationFrame(step);
+      else animationFrameId=null;
+    };
+    animationFrameId=requestAnimationFrame(step);
+  }
+  function playVideo(){
+    const playPromise=video.play();
+    if(playPromise&&typeof playPromise.catch==='function'){
+      playPromise.catch(()=>document.body.classList.add('video-playback-blocked'));
+    }
+  }
+  function fadeInAtStart(){
+    fadingOutRef=false;
+    document.body.classList.remove('video-playback-blocked');
+    fadeTo(1,250);
+  }
+  const startPlayback=()=>{
+    playVideo();
+    fadeInAtStart();
+  };
+  if(video.readyState>=2) startPlayback();
+  else video.addEventListener('loadeddata',startPlayback,{once:true});
+  video.addEventListener('timeupdate',()=>{
+    if(!Number.isFinite(video.duration)||video.duration<=0) return;
+    const remaining=video.duration-video.currentTime;
+    if(remaining<=.55&&remaining>0&&!fadingOutRef){
+      fadingOutRef=true;
+      fadeTo(0,250);
+    }
+  });
+  video.addEventListener('ended',()=>{
+    cancelFade();
+    setOpacity(0);
+    clearTimeout(restartTimer);
+    restartTimer=setTimeout(()=>{
+      video.currentTime=0;
+      playVideo();
+      fadeInAtStart();
+    },100);
+  });
+  video.addEventListener('error',()=>{
+    cancelFade();
+    setOpacity(0);
+    document.body.classList.add('video-failed');
+  });
+  const hero=document.getElementById('hero');
+  let heroObserver=null;
+  if(hero&&'IntersectionObserver' in window){
+    heroObserver=new IntersectionObserver(([entry])=>{
+      if(entry.isIntersecting){
+        if(video.paused) playVideo();
+      }else{
+        cancelFade();
+        video.pause();
+      }
+    },{threshold:.05});
+    heroObserver.observe(hero);
+  }
+  window.addEventListener('pagehide',()=>{
+    cancelFade();
+    clearTimeout(restartTimer);
+    if(heroObserver) heroObserver.disconnect();
+  },{once:true});
+})();
+
+/* ============ 初始化 ============ */
+load();
+render();
+openTab('bookmark');
+</script>
+<div class="ext-progress" id="extProgress" hidden>
+  <div class="ext-progress-card">
+    <div class="ext-progress-title" id="extProgressTitle">正在保存扩展文件夹</div>
+    <div class="ext-progress-bar"><i id="extProgressBar"></i></div>
+    <div class="ext-progress-text" id="extProgressText">准备中…</div>
+  </div>
+</div>
+</body>
+</html>

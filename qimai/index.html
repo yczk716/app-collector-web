@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-qimai-tool="1">
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fustat:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="qimai-web/icon-gif-results.css?v=2">
+<script defer src="qimai-web/icon-gif-engine.js?v=20261016"></script>
+<script defer src="qimai-web/icon-gif-results.js?v=20261016"></script>
+<title>七麦数据采集工具</title>
+<script src="qimai-web/xlsx.full.min.js"></script>
+<script src="qimai-web/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#fafbfc;--card:#ffffff;--card-alt:#f7faf9;--bd:#e8edf0;--bd2:#b8d8d0;
+  --t:#1a2e2a;--t2:#5a7068;--m:#9ab0a8;
+  --mint:#14b8a6;--mint-l:#5eead4;--mint-bg:#f0fdfa;--mint-bg2:#ecfdf5;
+  --g:#10b981;--b:#0ea5e9;--a:#f59e0b;--r:#ef4444;
+  --r:16px;--rs:10px;--tr:all .25s cubic-bezier(.4,0,.2,1);
+  --sh:0 1px 3px rgba(20,184,166,.06),0 8px 24px rgba(20,184,166,.06);
+  --sh-h:0 2px 8px rgba(20,184,166,.08),0 12px 36px rgba(20,184,166,.1)
+}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--t);min-height:100vh;line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#c8d8d2;border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:var(--mint-l)}
+
+/* ===== 布局与头部 ===== */
+.w{position:relative;max-width:840px;margin:0 auto;padding:48px 24px 80px}
+.hdr{text-align:center;padding:24px 0 40px;animation:rise .7s cubic-bezier(.16,1,.3,1) both}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;font-size:10px;font-weight:600;letter-spacing:.2em;color:var(--mint);background:var(--mint-bg);border:1px solid var(--bd2)}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px var(--mint-l);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+.hdr h1{margin-top:18px;font-size:clamp(28px,5vw,40px);font-weight:800;letter-spacing:-.02em;line-height:1.2;color:var(--t)}
+.hdr p{color:var(--t2);margin-top:12px;font-size:14px;letter-spacing:.02em}
+
+/* ===== 通用卡片 ===== */
+.c{position:relative;background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:28px;margin-bottom:20px;box-shadow:var(--sh);transition:var(--tr);animation:rise .6s cubic-bezier(.16,1,.3,1) both}
+.c:hover{border-color:var(--bd2);box-shadow:var(--sh-h)}
+.ad1{animation-delay:.06s}.ad2{animation-delay:.12s}.ad3{animation-delay:.18s}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.c-h{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.c-n{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;background:var(--mint);box-shadow:0 2px 8px rgba(20,184,166,.25)}
+.c-t{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.c-s{font-size:11px;color:var(--m);margin-top:1px}
+
+/* ===== 安装引导 ===== */
+.sb{display:none;padding:28px;margin-bottom:20px;background:var(--mint-bg);border:1px solid var(--bd2);border-radius:var(--r);box-shadow:var(--sh);animation:rise .6s cubic-bezier(.16,1,.3,1) both}
+.sb.show{display:block}
+.sb h2{font-size:17px;margin-bottom:6px;font-weight:700;color:var(--t)}
+.sb .sub{color:var(--t2);font-size:13px;margin-bottom:18px}
+.btns{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.bt{padding:6px 14px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;background:var(--card);border:1px solid var(--bd);color:var(--t2);transition:var(--tr)}
+.bt.active,.bt:hover{background:var(--mint);border-color:var(--mint);color:#fff}
+.steps .step{display:flex;gap:12px;padding:14px;margin-bottom:8px;background:var(--card);border:1px solid var(--bd);border-radius:var(--rs);transition:var(--tr)}
+.steps .step:hover{border-color:var(--bd2);box-shadow:var(--sh)}
+.step .num{width:26px;height:26px;border-radius:7px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--mint-bg2);color:var(--mint);font-size:12px;font-weight:800;border:1px solid var(--bd2)}
+.step .b{flex:1}
+.step .b strong{display:block;font-size:13px;margin-bottom:2px;color:var(--t)}
+.step .b span{font-size:12px;color:var(--t2);line-height:1.55}
+.step .b code{display:inline-block;padding:2px 8px;background:var(--mint-bg);border:1px solid var(--bd2);border-radius:5px;font-size:11px;color:var(--mint);margin:3px 0;font-family:'SF Mono',Consolas,monospace}
+.step .b .dl{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;margin-top:8px;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;background:var(--mint);color:#fff;box-shadow:0 2px 12px rgba(20,184,166,.25);transition:var(--tr)}
+.step .b .dl:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(20,184,166,.35)}
+.afternote{margin-top:12px;padding:12px 14px;border-radius:var(--rs);background:var(--mint-bg2);border:1px solid var(--bd2);font-size:12px;color:var(--t2);line-height:1.7}
+.afternote b{color:var(--mint);font-weight:600}
+.msg{padding:9px 12px;border-radius:var(--rs);font-size:12px;margin-top:12px;display:none}
+.msg.show{display:block}
+.msg.ok{background:var(--mint-bg2);border:1px solid var(--bd2);color:var(--mint)}
+.msg.er{background:#fef2f2;border:1px solid #fecaca;color:var(--r)}
+.msg.inf{background:#f0f9ff;border:1px solid #bae6fd;color:var(--b)}
+
+/* ===== 扩展状态条 ===== */
+.eb{display:none;padding:12px 16px;margin-bottom:20px;background:var(--mint-bg);border:1px solid var(--bd2);border-radius:var(--rs);align-items:center;gap:10px;box-shadow:var(--sh);animation:rise .5s cubic-bezier(.16,1,.3,1) both}
+.eb.show{display:flex}
+.eb .i{width:28px;height:28px;border-radius:8px;flex-shrink:0;background:var(--mint-bg2);display:flex;align-items:center;justify-content:center;font-size:14px;border:1px solid var(--bd2)}
+.eb .t{font-size:12px;color:var(--t2)}
+.eb .t strong{color:var(--mint);font-weight:600}
+.eb .s{margin-left:auto;padding:3px 9px;border-radius:6px;font-size:10px;font-weight:700;letter-spacing:.04em;background:var(--mint-bg2);color:var(--mint);border:1px solid var(--bd2)}
+.eb.sy{background:#f0f9ff;border-color:#bae6fd}
+.eb.sy .s{background:#e0f2fe;color:var(--b);border-color:#bae6fd}
+.eb.sy .i{background:#e0f2fe;border-color:#bae6fd}
+
+/* ===== 流程提示 ===== */
+.flowhint{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.fh{flex:1;min-width:140px;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:var(--rs);background:var(--card-alt);border:1px solid var(--bd);font-size:11px;color:var(--t2);line-height:1.5}
+.fh .fn{width:20px;height:20px;border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--mint-bg);color:var(--mint);font-size:10px;font-weight:800;border:1px solid var(--bd2)}
+.fh b{color:var(--t);font-weight:600}
+
+/* ===== 表单 ===== */
+.fg{margin-bottom:16px}
+.fl{display:block;font-size:12px;font-weight:600;color:var(--t2);margin-bottom:6px;letter-spacing:.01em}
+.fl .h{font-weight:400;color:var(--m);margin-left:4px}
+textarea,input[type="text"],input[type="number"]{width:100%;background:var(--card-alt);border:1px solid var(--bd);border-radius:var(--rs);padding:10px 12px;color:var(--t);font-family:inherit;font-size:13px;transition:var(--tr);outline:none;resize:vertical}
+textarea:focus,input:focus{border-color:var(--mint);box-shadow:0 0 0 3px rgba(20,184,166,.1);background:var(--card)}
+::placeholder{color:var(--m)}
+details{border:1px solid var(--bd);border-radius:var(--rs);overflow:hidden;background:var(--card-alt);transition:var(--tr)}
+details[open]{border-color:var(--bd2);background:var(--card)}
+summary{padding:10px 14px;cursor:pointer;font-size:12px;color:var(--t2);transition:var(--tr);user-select:none}
+summary:hover{color:var(--mint)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 20px;border:none;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;transition:var(--tr);font-family:inherit;text-decoration:none;letter-spacing:.01em}
+.btn-p{background:var(--mint);color:#fff;box-shadow:0 2px 12px rgba(20,184,166,.2)}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(20,184,166,.3)}
+.btn-p:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-s{background:var(--card-alt);border:1px solid var(--bd);color:var(--t)}
+.btn-s:hover{background:var(--card);border-color:var(--bd2)}
+.btn-g{background:var(--g);color:#fff;box-shadow:0 2px 12px rgba(16,185,129,.2)}
+.btn-g:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(16,185,129,.3)}
+
+/* ===== 渠道选择 ===== */
+.ch-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.ch-i{position:relative;padding:12px 4px;text-align:center;border-radius:var(--rs);border:1px solid var(--bd);cursor:pointer;transition:var(--tr);user-select:none;background:var(--card-alt)}
+.ch-i:hover{border-color:var(--bd2);box-shadow:var(--sh)}
+.ch-i.sel{border-color:var(--mint);background:var(--mint-bg);box-shadow:0 0 0 1px rgba(20,184,166,.15),0 2px 8px rgba(20,184,166,.08)}
+.ch-i input{position:absolute;opacity:0}
+.ch-i .ic{font-size:18px;display:block}
+.ch-i .nm{font-size:11px;color:var(--t2);margin-top:2px}
+.ch-i.sel .nm{color:var(--mint);font-weight:600}
+.cr{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* ===== 进度与日志 ===== */
+.pg{display:none;margin-top:16px}
+.pg.show{display:block}
+.pg-b{height:5px;background:var(--card-alt);border-radius:10px;overflow:hidden;border:1px solid var(--bd)}
+.pg-f{height:100%;border-radius:10px;width:0%;background:linear-gradient(90deg,var(--mint-l),var(--mint));transition:width .5s ease}
+.pg-t{font-size:11px;color:var(--m);margin-top:6px;text-align:center;letter-spacing:.03em}
+.lg{margin-top:10px;background:var(--card-alt);border:1px solid var(--bd);border-radius:var(--rs);padding:10px 12px;max-height:170px;overflow-y:auto;font-size:10px;font-family:'SF Mono',Consolas,monospace;color:var(--m);line-height:1.8}
+.lg .ok{color:var(--g)}.lg .er{color:var(--r)}
+
+/* ===== 结果区 ===== */
+.rs{display:none;margin-top:36px;animation:rise .6s cubic-bezier(.16,1,.3,1) both}
+.rs.show{display:block}
+.rs-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:12px}
+.rs-h h2{font-size:20px;font-weight:800;color:var(--t);letter-spacing:-.02em}
+.tab{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.tab button{padding:6px 13px;border-radius:8px;font-size:11px;font-weight:600;background:var(--card-alt);border:1px solid var(--bd);color:var(--t2);cursor:pointer;transition:var(--tr)}
+.tab button:hover{border-color:var(--bd2);color:var(--t)}
+.tab button.active{background:var(--mint);border-color:var(--mint);color:#fff}
+.pan{display:none}
+.pan.active{display:block}
+.tw{overflow-x:auto;border-radius:var(--rs);border:1px solid var(--bd);background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:var(--mint-bg);padding:10px 13px;text-align:left;font-weight:700;border-bottom:1px solid var(--bd2);white-space:nowrap;letter-spacing:.02em;color:var(--t)}
+td{padding:9px 13px;border-bottom:1px solid var(--bd);color:var(--t2)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--mint-bg2)}
+.rk{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:6px;font-size:10px;font-weight:800}
+.r1{background:var(--a);color:#fff}
+.r2{background:#94a3b8;color:#fff}
+.r3{background:#b45309;color:#fff}
+.ro{background:var(--card-alt);color:var(--m);border:1px solid var(--bd)}
+.nc{font-variant-numeric:tabular-nums;color:var(--t);font-weight:600}
+.cc{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:18px;margin-bottom:18px;box-shadow:var(--sh)}
+.cc h3{font-size:14px;margin-bottom:14px;font-weight:700;letter-spacing:-.01em;color:var(--t)}
+.cw{position:relative;height:280px}
+.fd{position:fixed;bottom:24px;right:24px;z-index:50;width:48px;height:48px;border:none;border-radius:50%;font-size:18px;cursor:pointer;background:var(--mint);color:#fff;box-shadow:0 4px 20px rgba(20,184,166,.35);display:none;align-items:center;justify-content:center;transition:var(--tr)}
+.fd.show{display:flex}
+.fd:hover{transform:translateY(-2px) scale(1.05);box-shadow:0 6px 24px rgba(20,184,166,.45)}
+.hd{display:none!important}
+@media(max-width:700px){.w{padding:24px 14px}.cr{grid-template-columns:1fr}.ch-g{grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}.fh{min-width:100%}}
+</style>
+<style>
+:root{
+  --bg:transparent;--card:rgba(255,255,255,.78);--card-alt:rgba(248,250,252,.72);
+  --bd:rgba(17,24,39,.09);--bd2:rgba(59,130,246,.28);
+  --t:#111827;--t2:#667085;--m:#98a2b3;
+  --mint:#3b82f6;--mint-l:#93c5fd;--mint-bg:rgba(239,246,255,.76);--mint-bg2:rgba(219,234,254,.66);
+  --r:22px;--rs:12px;--tr:all .2s ease;
+  --sh:0 1px 2px rgba(15,23,42,.03),0 18px 55px rgba(15,23,42,.07);
+  --sh-h:0 2px 4px rgba(15,23,42,.04),0 24px 68px rgba(15,23,42,.1)
+}
+body{position:relative;background:#f0f0ee;color:#111827}
+html{scroll-behavior:auto}
+.q-video{position:absolute;z-index:0;top:0;left:0;width:100%;height:100svh;object-fit:cover;contain:paint}
+.q-scrim{position:absolute;z-index:1;top:0;left:0;width:100%;height:100svh;background:linear-gradient(180deg,rgba(240,240,238,.04),rgba(240,240,238,.1) 54%,rgba(240,240,238,.82) 100%);pointer-events:none}
+.q-nav{position:fixed;z-index:60;top:24px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.q-links{display:flex;align-items:center;gap:8px;padding:6px;border:1px solid rgba(255,255,255,.7);border-radius:15px;background:rgba(237,237,237,.86);box-shadow:0 8px 28px rgba(15,23,42,.08);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.q-links a{padding:7px 18px;border-radius:10px;color:#667085;text-decoration:none;font-size:13px;font-weight:500;transition:color .2s,background .2s,box-shadow .2s}
+.q-links a:hover{color:#111827;background:rgba(255,255,255,.55)}
+.q-links a[aria-current="page"]{color:#111827;font-weight:600;background:rgba(255,255,255,.9);box-shadow:0 1px 6px rgba(15,23,42,.08)}
+.w{z-index:2;max-width:920px;padding:0 24px 80px}
+.hdr{min-height:100svh;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;text-align:left;padding:0 0 80px;animation:none}
+.hdr .badge{padding:0;border:0;background:transparent;color:#3b82f6;font-size:11.5px;letter-spacing:0;text-transform:none}
+.hdr .badge .dot{display:none}
+.hdr h1{max-width:340px;margin-top:12px;font-size:28px;line-height:1.15;font-weight:500;color:#111827;letter-spacing:-.025em}
+.hdr p{max-width:320px;margin-top:12px;color:#9ca3af;font-size:13px;letter-spacing:0}
+.q-cta{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:10px 20px;border:1px solid #60a5fa;border-radius:999px;color:#3b82f6;text-decoration:none;font-size:13px;font-weight:500;transition:all .2s}
+.q-cta span{transition:transform .2s}
+.q-cta:hover{background:#3b82f6;border-color:#3b82f6;color:#fff}
+.q-cta:hover span{transform:translateX(2px)}
+.workspace{position:relative;z-index:1;display:grid;gap:16px;padding:8px 0 36px}
+.workspace::before{content:"";position:absolute;z-index:-1;top:-190px;bottom:-80px;left:50%;width:100vw;transform:translateX(-50%);background:linear-gradient(180deg,rgba(240,240,238,0),rgba(240,240,238,.88) 170px,#f0f0ee 510px)}
+.c,.sb,.eb,.cc{border:1px solid rgba(17,24,39,.07);background:rgba(255,255,255,.96);box-shadow:0 12px 38px rgba(15,23,42,.06);backdrop-filter:none;-webkit-backdrop-filter:none}
+.c,.sb{padding:30px;margin:0;border-radius:22px}
+.c:hover{border-color:rgba(255,255,255,.95);box-shadow:var(--sh-h)}
+.c-h{align-items:flex-start;margin-bottom:22px}
+.c-n{width:32px;height:32px;border-radius:10px;background:#3b82f6;box-shadow:0 7px 18px rgba(59,130,246,.24)}
+.c-t{font-size:16px;color:#111827}
+.c-s,.fl,.fh,.step .b span{color:#667085}
+.sb.show{display:block}
+.sb h2{font-size:20px;letter-spacing:-.02em}
+.sb .sub{color:#667085}
+.btns{gap:8px;margin-bottom:18px}
+.bt{min-width:132px;padding:11px 22px;border:2px solid rgba(17,24,39,.08);border-radius:14px;background:rgba(248,250,252,.76);font-size:14px;font-weight:700}
+.bt.active,.bt:hover{border-color:#3b82f6;background:#3b82f6;color:#fff}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.steps .step{height:100%;margin:0;padding:16px;border-color:rgba(17,24,39,.07);border-radius:14px;background:rgba(248,250,252,.68)}
+.steps .step:hover{border-color:rgba(59,130,246,.28);box-shadow:0 10px 28px rgba(15,23,42,.06)}
+.step .num,.fh .fn{border-color:rgba(59,130,246,.2);background:rgba(219,234,254,.65);color:#3b82f6}
+.step .b code{border-color:rgba(17,24,39,.1);background:#f3f4f6;color:#374151}
+.step .b .dl,.c-n,.btn-p,.tab button.active,.fd{background:#3b82f6}
+.step .b .dl{box-shadow:0 6px 18px rgba(59,130,246,.22)}
+.step .b .dl:hover{box-shadow:0 9px 24px rgba(59,130,246,.28)}
+.afternote{border-color:rgba(17,24,39,.08);background:#f5f5f4;color:#52525b}
+.afternote b,.msg.ok,.eb .t strong,.eb .s{color:#18181b}
+.msg.ok,.eb{border-color:rgba(17,24,39,.08);background:#f5f5f4}
+.msg.er{color:#ef4444}
+.msg.inf,.eb.sy{border-color:rgba(17,24,39,.08);background:#f3f4f6;color:#4b5563}
+.eb{margin:0;padding:14px 18px;border-radius:14px}
+.eb .i,.eb .s{border-color:rgba(17,24,39,.08);background:#e7e5e4}
+.eb.sy .i,.eb.sy .s{border-color:rgba(17,24,39,.08);background:#e7e5e4;color:#374151}
+.flowhint{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.fh{min-width:0;padding:12px;border-color:rgba(17,24,39,.07);border-radius:12px;background:rgba(248,250,252,.7)}
+.fh b,.fl b{color:#111827}
+textarea,input[type="text"],input[type="number"],details,.ch-i,.lg,.pg-b,.tw{border-color:rgba(17,24,39,.08);background:rgba(248,250,252,.72)}
+textarea,input[type="text"],input[type="number"]{padding:11px 13px}
+textarea:focus,input:focus{border-color:#60a5fa;background:rgba(255,255,255,.94);box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+summary:hover{color:#111827}
+.btn{border-radius:999px}
+.btn-p,.fd{box-shadow:0 7px 20px rgba(59,130,246,.22)}
+.btn-p:hover,.fd:hover{box-shadow:0 10px 28px rgba(59,130,246,.3)}
+.btn-s{background:rgba(248,250,252,.76)}
+.ch-i{border-radius:12px}
+.ch-i.sel{border-color:#60a5fa;background:rgba(239,246,255,.88);box-shadow:0 0 0 1px rgba(59,130,246,.08)}
+.ch-i.sel .nm{color:#2563eb}
+.pg-f{background:linear-gradient(90deg,#93c5fd,#3b82f6)}
+.rs{margin-top:8px}
+.rs-h h2{font-size:22px}
+.tab button{border-radius:999px}
+.tab button.active{border-color:#3b82f6}
+.tw{border-radius:14px}
+.app-meta{display:flex;align-items:center;gap:10px;min-width:190px}
+.app-logo{width:36px;height:36px;flex:0 0 36px;border:1px solid rgba(17,24,39,.08);border-radius:9px;background:#e5e7eb;object-fit:cover}
+.app-logo.ph{display:grid;place-items:center;color:#9ca3af;font-size:11px}
+.app-name{color:#111827;font-weight:600}
+th{background:#f3f4f6;border-color:rgba(17,24,39,.1)}
+tr:hover td{background:#f8fafc}
+.setup-modal{position:fixed;z-index:100;inset:0;display:none;place-items:center;padding:20px;background:rgba(15,23,42,.42)}
+.setup-modal.show{display:grid}
+.setup-dialog{width:min(430px,100%);padding:28px;border:1px solid rgba(255,255,255,.9);border-radius:22px;background:#fff;box-shadow:0 28px 80px rgba(15,23,42,.22);text-align:center}
+.setup-icon{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 14px;border-radius:14px;background:#eff6ff;color:#2563eb;font-size:24px}
+.setup-dialog h2{font-size:20px;line-height:1.3;color:#111827}
+.setup-dialog p{max-height:46vh;margin-top:10px;overflow:auto;color:#667085;font-size:13px;line-height:1.75;white-space:pre-line}
+.setup-actions{display:flex;justify-content:center;gap:9px;margin-top:20px}
+.setup-actions .btn{min-width:118px}
+@media(max-width:700px){
+  .q-nav{top:16px;width:calc(100% - 24px)}
+  .q-links{width:100%;justify-content:center}
+  .q-links a{flex:1;padding:7px 10px;text-align:center;font-size:12px}
+  .w{padding:0 14px 56px}
+  .hdr{padding-bottom:48px}
+  .workspace{gap:12px}
+  .c,.sb{padding:20px}
+  .steps,.flowhint{grid-template-columns:1fr}
+}
+</style>
+<style>
+/* ===== 与「APP备案整合」页统一的设计系统（2026-09-17） ===== */
+:root{
+  --black:#000;--gray:#505050;--surface:#f8f8f8;--green:rgba(90,225,76,.89);
+  --badge:#0e1311;--line:rgba(0,0,0,.1);--page-pad:clamp(24px,8.33vw,120px);
+  /* 旧变量名重映射到浅色主题（页面原有规则无需改动） */
+  --bg:#d9ded8;--card:#f8f8f8;--card-alt:#fff;--bd:rgba(0,0,0,.08);--bd2:rgba(0,0,0,.16);
+  --t:#000;--t2:#505050;--m:#8a8a8a;
+  --mint:#000;--mint-l:#333;--mint-bg:rgba(0,0,0,.04);--mint-bg2:rgba(0,0,0,.03);
+  --g:#1f6b25;--b:#374151;--a:#744c00;--r2:#8f2d21;
+  --sh:0 12px 36px rgba(0,0,0,.07);--sh-h:0 16px 42px rgba(0,0,0,.1);
+  --radius:18px;--rs:12px;--tr:all .18s ease;
+}
+html{scroll-behavior:auto}
+body{
+  min-height:100vh;color:#000;background:#d9ded8;background-image:none;animation:none;
+  font-family:"Noto Sans",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  line-height:1.5;overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+::-webkit-scrollbar-thumb{background:rgba(0,0,0,.22);border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:rgba(0,0,0,.34)}
+
+/* 背景视频 + 遮罩 */
+.video-background{position:absolute;z-index:0;top:0;left:0;width:100%;height:100svh;overflow:hidden;contain:paint;
+  background:linear-gradient(145deg,#dce4da 0%,#eef0e9 45%,#cbd6ce 100%)}
+.video-background video{position:absolute;top:0;left:50%;width:115%;height:115%;max-width:none;object-fit:cover;
+  object-position:center top;transform:translateX(-50%);opacity:.92}
+.video-scrim{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.3) 0%,rgba(255,255,255,.48) 55%,rgba(245,247,243,.88) 100%),
+             linear-gradient(90deg,rgba(255,255,255,.16),rgba(255,255,255,.03))}
+
+/* 顶部导航（三页一致） */
+.site-header{padding:16px var(--page-pad);position:relative;z-index:10}
+.nav-shell{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:32px;max-width:1440px;margin:0 auto}
+.tool-switcher{display:flex;align-items:center;gap:24px;padding:10px 24px;border-radius:12px;background:#ededed}
+.tool-switch{color:#374151;text-decoration:none;font-family:"Schibsted Grotesk",sans-serif;font-size:14px;font-weight:500;white-space:nowrap}
+.tool-switch:hover,.tool-switch[aria-current="page"]{color:#111827}
+.tool-switch[aria-current="page"]{font-weight:600}
+
+/* 页面骨架与 Hero */
+.page-shell{position:relative;z-index:1;padding:0 var(--page-pad) 72px}
+.hero{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:54px 0 34px;min-height:auto;margin:0}
+.hero-header{display:flex;flex-direction:column;align-items:center;gap:34px}
+.announcement{display:inline-flex;align-items:center;border-radius:999px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.09);
+  font-family:"Inter",sans-serif;font-size:14px;font-weight:400}
+.announcement-new{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;background:var(--badge);color:#fff}
+.announcement-copy{padding:7px 13px;background:rgba(248,248,248,.94);color:#111}
+.hero-copy{display:flex;flex-direction:column;align-items:center;gap:20px}
+.hero h1{margin:0;color:#000;font-family:"Fustat",sans-serif;font-size:clamp(40px,5vw,72px);font-weight:700;
+  line-height:1.02;letter-spacing:-2.4px;text-wrap:balance}
+.hero-subtitle{width:min(620px,100%);margin:0;color:#505050;font-family:"Fustat",sans-serif;
+  font-size:clamp(17px,1.39vw,20px);font-weight:500;line-height:1.45;letter-spacing:-.4px;text-wrap:balance}
+
+/* 工作区 */
+.workspace{display:grid;gap:22px;max-width:1080px;margin:0 auto;padding-top:12px;scroll-margin-top:20px}
+
+/* 面板 / 卡片 */
+.panel,.c{position:relative;background:rgba(248,248,248,.97);border:1px solid rgba(0,0,0,.07);border-radius:18px;
+  box-shadow:0 12px 36px rgba(0,0,0,.07);backdrop-filter:none;-webkit-backdrop-filter:none;padding:24px;margin-bottom:0;transition:none;animation:none}
+.c:hover{border-color:rgba(0,0,0,.12);box-shadow:0 16px 42px rgba(0,0,0,.1)}
+.c-h{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.c-n{width:26px;height:26px;border-radius:50%;background:#000;color:#fff;font-size:13px;font-weight:800;box-shadow:none;
+  display:flex;align-items:center;justify-content:center;flex:0 0 26px}
+.c-t{font-size:16px;font-weight:700;color:#000;letter-spacing:0}
+.c-s{font-size:12px;color:#737373;margin-top:2px}
+
+/* 表单控件 */
+.fg{margin-bottom:16px}
+.fl,.lb{display:block;font-size:13px;font-weight:700;color:#171717;margin-bottom:8px}
+.fl .h,.hint{font-size:12px;font-weight:400;color:#737373}
+input[type=number],input[type=text],textarea,select,.ipt,.capture-input,.capture-select{
+  width:100%;border:1px solid rgba(0,0,0,.12);border-radius:12px;background:#fff;color:#171717;
+  padding:12px 14px;font:14px/1.6 inherit;outline:none}
+textarea{min-height:96px;resize:vertical}
+input[type=number]:focus,input[type=text]:focus,textarea:focus,select:focus,.ipt:focus{border-color:#000;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
+input[type=checkbox]{width:auto;accent-color:#000}
+.ck{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#505050;margin-top:10px;cursor:pointer;font-weight:500}
+
+/* 按钮 */
+.btn{cursor:pointer;border:none;font:inherit;font-size:14px;font-weight:700;padding:11px 18px;border-radius:999px;
+  transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease;display:inline-flex;align-items:center;gap:7px;justify-content:center}
+.btn-p{background:#000;color:#fff;box-shadow:none}
+.btn-p:hover{box-shadow:0 7px 18px rgba(0,0,0,.18)}
+.btn-s,.btn-g,.btn-o{background:rgba(255,255,255,.66);color:#171717;border:1px solid rgba(0,0,0,.12)}
+.btn-s:hover,.btn-g:hover,.btn-o:hover{background:#fff}
+.btn-r{background:#fff1ef;color:#8f2d21;border:1px solid rgba(143,45,33,.18)}
+.btn-r:hover{background:#ffe7e3}
+.btn:disabled{cursor:not-allowed;opacity:.45;transform:none!important;box-shadow:none!important}
+
+/* 状态条 / 引导块 */
+.eb,.extension-note{background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:14px;box-shadow:none}
+.eb{padding:14px;display:flex;align-items:center;gap:12px}
+.eb .t{font-size:13.5px;color:#171717}
+.eb .s{font-size:12px;color:#737373;margin-left:auto;white-space:nowrap}
+.sb{padding:20px;background:rgba(248,248,248,.97);border:1px solid rgba(0,0,0,.07);border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.07)}
+.sb h2{font-size:16px;color:#000;margin-bottom:6px}
+.sb .sub{color:#737373;font-size:12.5px;margin-bottom:14px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.bt{padding:9px 18px;border-radius:12px;border:2px solid rgba(0,0,0,.09);background:#f8f8f8;color:#333;font-weight:700;cursor:pointer;font-size:13px}
+.bt.active,.bt:hover{border-color:#000;background:#000;color:#fff}
+.steps .step{background:#f8f8f8;border:1px solid rgba(0,0,0,.08);border-radius:13px}
+.afternote{font-size:12.5px;color:#737373;line-height:1.7}
+.msg{background:#f1f1ef;color:#505050;border-radius:10px;padding:10px 12px;font-size:12.5px}
+.msg.ok{background:#eaf7e8;color:#245c24}
+.msg.er{background:#fff0ee;color:#8f2d21}
+.msg.inf{background:#f1f1ef;color:#505050}
+.warn-box{background:#fff5dc;border:1px solid rgba(116,76,0,.25);color:#744c00;border-radius:10px;padding:12px 14px;font-size:13px}
+
+/* 进度 */
+.pg{background:transparent;border:none;padding:0}
+.pg-b{background:#e7e7e4;border-radius:999px;height:10px;overflow:hidden}
+.pg-f{background:#000;height:100%;border-radius:999px}
+.pg-t{font-size:12.5px;color:#505050}
+.lg{background:#f1f1ef;border-radius:10px}
+.lg .ok{color:#1f6b25}
+.lg .er{color:#8f2d21}
+
+/* 结果区 */
+.rs{background:rgba(248,248,248,.97);border:1px solid rgba(0,0,0,.07);border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.07);padding:24px}
+.rs-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.rs-h h2{font-size:18px;font-weight:700;color:#000}
+.cc{background:#fff;border:1px solid rgba(0,0,0,.07);border-radius:14px;padding:16px}
+.cc h3{font-size:13px;color:#505050;font-weight:700;margin-bottom:10px}
+.tab{background:rgba(255,255,255,.66);border:1px solid rgba(0,0,0,.12);color:#171717;border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer}
+.tab.active{background:#000;color:#fff;border-color:#000}
+table{width:100%;border-collapse:collapse}
+table thead{background:#f1f1ef}
+table th{padding:12px 14px;text-align:left;font-size:13px;font-weight:700;color:#171717;border-bottom:1px solid rgba(0,0,0,.08)}
+table td{padding:12px 14px;border-bottom:1px solid rgba(0,0,0,.05);color:#505050;font-size:13.5px;vertical-align:middle}
+table tbody tr:hover{background:rgba(0,0,0,.03)}
+.stat .v,.k .v{color:#000}
+
+/* 弹窗 */
+.setup-modal{background:rgba(15,23,42,.45)}
+.setup-dialog{background:#fff;border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.2);padding:26px;text-align:center;max-width:420px}
+.setup-dialog h2{font-size:17px;color:#000;margin-bottom:8px}
+.setup-dialog p{font-size:13px;color:#737373;line-height:1.7;margin-bottom:18px}
+.setup-actions{display:flex;gap:10px;justify-content:center}
+
+/* 浮动下载按钮 */
+.fd{position:fixed;right:26px;bottom:26px;width:52px;height:52px;border-radius:50%;background:#000;color:#fff;
+  border:none;box-shadow:0 10px 26px rgba(0,0,0,.25);z-index:50;cursor:pointer;font-size:18px}
+
+/* 页脚 */
+.site-footer{position:relative;z-index:1;margin:0;padding:28px var(--page-pad) 36px;color:rgba(0,0,0,.62);font-size:12px;text-align:center;line-height:1.7}
+
+@media(max-width:900px){
+  .site-header{padding-top:12px;padding-bottom:12px}
+  .hero{padding-top:36px}
+  .tool-switcher{gap:14px;padding:8px 14px}
+  .hero h1{font-size:40px;letter-spacing:-1.6px}
+}
+
+/* ===== 七麦页专属 ===== */
+.q-video,.q-scrim,.q-nav,.q-links{display:none!important}
+.w{max-width:none;padding:0;margin:0}
+.hdr{display:none}
+.ch-g{display:flex;gap:10px;flex-wrap:wrap}
+.ch-i{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid rgba(0,0,0,.12);
+  border-radius:999px;background:#fff;font-size:13px;color:#171717;cursor:pointer}
+.ch-i.sel{border-color:#000;background:#000;color:#fff}
+.ch-i input{display:none}
+.cr{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cw{position:relative;height:220px}
+.lg{margin-top:14px;padding:12px;max-height:220px;overflow:auto;font-size:12px;line-height:1.7}
+.lg div{padding:2px 0}
+.tt{width:100%;border-collapse:collapse}
+.app-logo{width:34px;height:34px;border-radius:8px;object-fit:cover;background:#e7e7e4}
+.app-name{font-weight:600;color:#000}
+.app-meta{font-size:11.5px;color:#737373}
+.rk{font-weight:700;color:#000;font-variant-numeric:tabular-nums}
+/* 安装引导：与备案页 install-* 视觉一致 */
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.step{display:flex;gap:12px;padding:16px;background:#f8f8f8;border:1px solid rgba(0,0,0,.08);border-radius:13px;margin-bottom:0}
+.step .num{width:25px;height:25px;flex:0 0 25px;border-radius:7px;background:#e7e7e4;color:#171717;font-size:11px;font-weight:800;display:grid;place-items:center}
+.step strong{font-size:13px;color:#171717}
+.step span{display:block;margin-top:4px;color:#6b7280;font-size:12px;line-height:1.55}
+.step code{background:#e7e7e4;border-radius:6px;padding:2px 6px;font-size:11.5px}
+.step .b .dl{background:#000;color:#fff;box-shadow:none;border-radius:999px;padding:9px 16px;margin-top:10px}
+.step .b .dl:hover{transform:none;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.c-n{background:#000}
+.btn-p{background:#000}
+.tab button{background:rgba(255,255,255,.66);border:1px solid rgba(0,0,0,.12);color:#171717;border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer}
+.tab button.active{background:#000;color:#fff;border-color:#000}
+.step .dl{margin-top:10px;padding:9px 16px;border:0;border-radius:999px;background:#000;color:#fff;
+  font-weight:700;font-size:12px;cursor:pointer;font-family:inherit}
+.step .dl:hover{box-shadow:0 6px 16px rgba(0,0,0,.18)}
+@media(max-width:900px){.steps{grid-template-columns:1fr}}
+@media(max-width:760px){.cr{grid-template-columns:1fr}}
+
+</style>
+<style>
+/* 保存扩展文件夹进度浮层 */
+.ext-progress{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
+  background:rgba(15,23,42,.42);backdrop-filter:blur(3px)}
+.ext-progress[hidden]{display:none}
+.ext-progress-card{width:min(420px,90vw);background:#fff;border-radius:18px;padding:22px 24px;
+  box-shadow:0 24px 60px rgba(0,0,0,.28);font-family:inherit}
+.ext-progress-title{font-size:16px;font-weight:800;color:#000;margin-bottom:12px}
+.ext-progress-bar{height:10px;border-radius:999px;background:#e7e7e4;overflow:hidden}
+.ext-progress-bar i{display:block;height:100%;width:0;background:#000;border-radius:999px;transition:width .25s ease}
+.ext-progress-text{margin-top:10px;font-size:12.5px;color:#505050;line-height:1.6;word-break:break-all}
+</style>
+<style>
+/* ===== Logo 显示优化 + 原图查看器 ===== */
+img.app-logo{cursor:zoom-in;transition:transform .15s ease,box-shadow .15s ease}
+img.app-logo:hover{transform:scale(1.22);box-shadow:0 6px 18px rgba(0,0,0,.22);z-index:6;position:relative}
+.logo-view{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;
+  background:rgba(10,14,12,.78);backdrop-filter:blur(4px)}
+.logo-view[hidden]{display:none}
+.logo-view-box{width:min(560px,92vw);max-height:86vh;display:flex;flex-direction:column;background:#fff;
+  border-radius:16px;box-shadow:0 22px 56px rgba(0,0,0,.32);overflow:hidden}
+.logo-view-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;
+  border-bottom:1px solid rgba(0,0,0,.07);background:#f8f8f8}
+.logo-view-title{font-size:14px;font-weight:800;color:#000;margin-right:auto}
+.logo-view-meta{font-size:12px;color:#505050;flex-basis:100%;line-height:1.6;word-break:break-all}
+.logo-view-meta b{color:#000}
+.logo-view-actions{display:flex;gap:8px}
+.logo-view-actions .btn{padding:7px 14px;font-size:12.5px}
+.logo-view-imgwrap{overflow:auto;background:rgba(0,0,0,.045);
+  display:flex;align-items:center;justify-content:center;min-height:140px;padding:14px}
+.logo-view-imgwrap img{max-width:min(500px,84vw);max-height:50vh;object-fit:contain;cursor:zoom-in}
+.logo-view-imgwrap.zoom{align-items:flex-start;justify-content:flex-start}
+.logo-view-imgwrap.zoom img{max-width:none;max-height:none;cursor:zoom-out}
+.logo-view-note{font-size:12px;color:#1f6b25}
+</style>
+</head>
+<body>
+<div class="video-background" aria-hidden="true">
+  <video muted autoplay loop playsinline preload="auto" disablepictureinpicture
+    src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260329_050842_be71947f-f16e-4a14-810c-06e83d23ddb5.mp4"></video>
+  <div class="video-scrim"></div>
+</div>
+<header class="site-header">
+  <nav class="nav-shell" aria-label="工具切换">
+    <div class="tool-switcher">
+      <a class="tool-switch" href="../qimai/index.html" aria-current="page">七麦数据采集</a>
+      <a class="tool-switch" href="../companytool/index.html#workspace">APP备案整合</a>
+      <a class="tool-switch" href="../diandian/index.html">点点数据采集</a>
+    </div>
+  </nav>
+</header>
+<button class="fd" id="fd" onclick="dlXlsx()" title="下载 Excel">⬇</button>
+<main class="page-shell" id="top">
+<section class="hero" id="hero">
+  <div class="hero-header">
+    <div class="announcement">
+      <span class="announcement-new">本地处理</span>
+      <span class="announcement-copy">凭证与数据不上传</span>
+    </div>
+    <div class="hero-copy">
+      <h1>更简单地采集七麦数据</h1>
+      <p class="hero-subtitle">多品类采集、趋势分析与 Excel 导出。把结果变成清晰结论。</p>
+    </div>
+  </div>
+</section>
+
+<section class="workspace">
+<!-- 扩展安装引导 -->
+<div class="sb" id="sb">
+  <h2>🚀 安装浏览器扩展</h2>
+  <p class="sub">扩展在浏览器内安全连接七麦数据接口，全程本地运行，凭证不上传任何服务器。</p>
+  <div class="btns" id="bTabs"></div>
+  <div class="steps" id="steps"></div>
+      <button class="bt" type="button" id="btnRecheckExt" onclick="envCheck(true)">重新检测扩展</button>
+  <div class="afternote">安装完成后会<b>自动切回本页</b>并直接打开 <b>qimai.cn</b> 获取登录凭证（无需手动固定扩展）。凭证获取完成后会自动返回采集页。</div>
+  <div class="msg inf" id="dMsg">正在检测扩展...</div>
+</div>
+
+<!-- 扩展已连接 -->
+<div class="eb" id="eb"><div class="i">🔌</div><div class="t" id="ebT"><strong>扩展已连接</strong> · 正在检查凭证</div><div class="s" id="ebS">检查中</div></div>
+
+<!-- 第1步 -->
+<section class="c ad1" id="s1">
+  <div class="c-h"><div class="c-n">1</div><div><div class="c-t">采集配置</div><div class="c-s">设置品类关键词、渠道与参数</div></div></div>
+  <div class="fg"><label class="fl">品类关键词 <span class="h">每行一个</span></label><textarea id="kw" rows="3" placeholder="每行一个品类关键词，例如：&#10;公交&#10;乘车码&#10;导航&#10;地图导航&#10;水电&#10;视频监控"></textarea></div>
+  <div class="fg" hidden><label class="fl">目标渠道</label>
+  <div class="ch-g" id="cg">
+    <label class="ch-i sel"><input type="checkbox" value="VIVO" checked><span class="ic">📲</span><span class="nm">VIVO</span></label>
+  </div></div>
+  <div class="cr">
+    <div class="fg"><label class="fl">输出倒排前 M 个</label><input type="number" id="tM" value="50" min="1" max="200"></div>
+    <div class="fg"><label class="fl">统计最近 D 天日均下载量</label><input type="number" id="days" value="15" min="1" max="90"></div>
+  </div>
+  <div class="fg"><label class="fl">寡头阈值 <span class="h">日均下载量 ≥ 此值则剔除（默认不剔除，全部采集）</span></label><input type="number" id="olig" value="999999" min="0" step="1000"><label class="ck"><input type="checkbox" id="cullOlig"> 剔除寡头（勾选后才按阈值过滤）</label></div>
+</section>
+
+<!-- 第1步 -->
+<section class="c ad2" id="s2">
+  <div class="c-h"><div class="c-n">2</div><div><div class="c-t">开始采集</div><div class="c-s">实时进度展示，可随时停止</div></div></div>
+  <button class="btn btn-p" id="bS" onclick="startC()" disabled style="width:100%;padding:14px;font-size:14px">🚀 开始采集</button>
+  <div class="pg" id="pg"><div class="pg-b"><div class="pg-f" id="pf"></div></div><div class="pg-t" id="pt">准备中...</div><div class="lg" id="lb"></div></div>
+</section>
+
+<!-- 结果 -->
+<section class="rs" id="rs">
+  <div class="rs-h"><h2>📊 采集结果</h2><button class="btn btn-g" id="exportBtn" onclick="dlXlsx()">⬇ 下载 Excel</button></div>
+  <div class="cc"><h3>📈 各品类 Top1 日均下载量对比</h3><div class="cw"><canvas id="mc"></canvas></div></div>
+  <div class="tab" id="rt"></div>
+  <div id="rp"></div>
+</section>
+</section>
+</main>
+<footer class="site-footer">
+  <span>纯前端处理 · 数据仅存于浏览器本地 · 不上传服务器</span><br>
+  <span>数据来源：api.qimai.cn · 仅用于整理公开数据</span>
+</footer>
+</div>
+
+<div class="ext-progress" id="extProgress" hidden>
+  <div class="ext-progress-card">
+    <div class="ext-progress-title" id="extProgressTitle">正在保存扩展文件夹</div>
+    <div class="ext-progress-bar"><i id="extProgressBar"></i></div>
+    <div class="ext-progress-text" id="extProgressText">准备中…</div>
+  </div>
+</div>
+<div class="setup-modal" id="setupModal" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+  <div class="setup-dialog">
+    <div class="setup-icon" id="setupIcon">✓</div>
+    <h2 id="setupTitle">扩展已安装</h2>
+    <p id="setupText"></p>
+    <div class="setup-actions">
+      <button class="btn btn-s" id="setupCancel" type="button">稍后处理</button>
+      <button class="btn btn-p" id="setupConfirm" type="button">继续</button>
+    </div>
+  </div>
+</div>
+
+<script src="qimai-web/ext-version.js?v=2.11.2" onerror="window.__EXTVER_FILE_FAILED__=1"></script>
+<script>
+/* 兜底：共享版本文件不可用（离线/部署缺文件）时，本地补齐同样的规则 */
+(function(){
+  var V='2.11.2';
+  if(!window.TOOL_EXT_VERSION)window.TOOL_EXT_VERSION=V;
+  if(!window.TOOL_EXT_VERSION_COMPATIBLE){
+    window.TOOL_EXT_VERSION_COMPATIBLE=function(a,b){
+      a=String(a==null?'':a).trim();b=String(b==null?'':b).trim()||V;
+      return !!a&&a===b;
+    };
+  }
+  if(!window.TOOL_EXT_VERSION_EXACT){
+    window.TOOL_EXT_VERSION_EXACT=function(a){return String(a==null?'':a).trim()===V};
+  }
+})();
+</script>
+<script>
+var MK={"华为":"6","VIVO":"8","小米":"4","OPPO":"9","应用宝":"3","魅族":"7","百度":"2","360":"1"};
+var SA="https://api.qimai.cn/search/android",DA="https://api.qimai.cn/andapp/download";
+var st={cookie:null,token:null,ok:false,res:{},meta:{},days:30,busy:false,stop:false};
+var QIMAI_RESTRICTION_KEY='qimaiRestriction:v1';
+var qimaiRestriction=null,restrictionDisplayTimer=null;
+try{qimaiRestriction=JSON.parse(localStorage.getItem(QIMAI_RESTRICTION_KEY)||'null')}catch(e){}
+var EXPECTED_EXTENSION_VERSION=window.TOOL_EXT_VERSION||'2.11.2';
+function extVerOk(v){return window.TOOL_EXT_VERSION_COMPATIBLE(v,EXPECTED_EXTENSION_VERSION)}
+
+var extOk=false,extVersion='',pxId=0,pxCb={},credentialLaunchStarted=false,versionUpdateNotified=false;
+// postMessage 安全 nonce：防止第三方脚本伪造扩展消息
+var MSG_NONCE=Math.random().toString(36).slice(2)+Date.now().toString(36);
+
+// ===== 扩展检测（file:// 与 http(s) 部署均适用） =====
+var extProbeTimer=null,extProbeTries=0;
+function stopExtProbe(){if(extProbeTimer){clearTimeout(extProbeTimer);clearInterval(extProbeTimer);extProbeTimer=null}}
+// 通道①：内容脚本会把扩展版本写进 <html data-ext-ready="…">，与页面共享同一个 document，
+// 可【同步】读取，完全不受 postMessage 时序影响 —— 作为首选检测手段。
+function readExtFromDom(){try{return document.documentElement.getAttribute('data-ext-ready')||''}catch(e){return ''}}
+// 通道⓪：固定扩展 ID + 图标探测 —— 不依赖内容脚本注入，可直接判断「扩展是否已安装并启用」。
+// manifest 内写入了固定 key，扩展 ID 永不变化；icon16.png 已加入 web_accessible_resources。
+function probeInstalledByIcon(cb){
+  var id=window.TOOL_EXT_ID||'';
+  if(!id){cb('unknown');return}
+  var done=false;
+  var img=new Image();
+  var t=setTimeout(function(){if(!done){done=true;cb('unknown')}},1500);
+  img.onload=function(){if(!done){done=true;clearTimeout(t);cb('installed')}};
+  img.onerror=function(){if(!done){done=true;clearTimeout(t);cb('missing')}};
+  img.src='chrome-extension://'+id+'/icon16.png?ts='+Date.now();
+}
+var IS_FILE_PAGE=(location.protocol==='file:');
+
+// 探测总入口：② DOM 标记（内容脚本注入即可读）③ postMessage 握手；⓪ 图标探测在失败时用于区分原因
+function probeExtOnce(){
+  var v=readExtFromDom();
+  if(v){extVersion=v;if(!extOk){extOk=true;onExtReady()}return true}
+  window.postMessage({source:'qimai-tool',type:'check-extension',nonce:MSG_NONCE,extensionVersion:EXPECTED_EXTENSION_VERSION},'*');
+  return false;
+}
+function showProbeFail(){
+  var done=function(state){
+    if(state==='installed'){
+      document.getElementById('sb').classList.add('show');
+      showMsg('inf','扩展已安装并启用，但内容脚本未在本页注入。请：① 本地文件打开的——在扩展详情页打开「允许访问文件网址」；② 本页在装扩展前就已打开——刷新本页一次；然后点「重新检测扩展」。');
+      setEb('er','<strong>扩展已安装</strong> · 内容脚本未注入（本地文件需开「允许访问文件网址」）','未注入');
+    }else{
+      document.getElementById('sb').classList.add('show');
+      showMsg('inf','未检测到扩展（未安装、已停用或版本不符）。请按上方步骤保存并加载扩展文件夹，然后点「重新检测扩展」。');
+      setEb('er','<strong>未检测到扩展</strong> · 未安装或已停用，请按步骤安装','未安装');
+    }
+    renderSteps();
+  };
+  if(window.__iconState){done(window.__iconState);return}
+  probeInstalledByIcon(done);
+}
+function envCheck(force){
+  if(extOk){onExtReady();return}
+  if(extProbeTimer&&!force)return;
+  stopExtProbe();
+  extProbeTries=0;
+  if(IS_FILE_PAGE)showMsg('inf','本页为本地文件打开：请先在扩展详情页开启「允许访问文件网址」，否则无法连接扩展。正在检测…');
+  if(probeExtOnce())return;
+  setEb('sy','<strong>正在检测扩展…</strong> · 通常 1 秒内完成','检测中');
+  // 并行图标探测：'missing' → 立即判定未安装，不用等完整探测周期
+  probeInstalledByIcon(function(state){
+    window.__iconState=state;
+    if(state==='missing'&&!extOk){stopExtProbe();showProbeFail();return}
+  });
+  // 阶梯式探测：250ms→2.3s 内完成 6 次尝试，全部失败即出结论
+  var steps=[250,250,300,400,500,600];
+  var i=0;
+  var tick=function(){
+    if(extOk){stopExtProbe();return}
+    if(probeExtOnce()){stopExtProbe();return}
+    i++;
+    if(i<steps.length){extProbeTimer=setTimeout(tick,steps[i])}
+    else{stopExtProbe();showProbeFail()}
+  };
+  extProbeTimer=setTimeout(tick,steps[0]);
+}
+window.addEventListener('focus',function(){if(!extOk)envCheck()});
+
+// ===== 扩展通信（与 content-tool.js 统一协议） =====
+window.addEventListener('message',function(e){
+  var d=e.data;
+  if(!d||d.source!=='qimai-extension')return;
+  // extension-ready 无敏感数据，允许在 nonce 握手前到达
+  if(d.type==='extension-ready'){
+    var incomingVersion=d.version||'';
+    if(extVerOk(extVersion)&&!extVerOk(incomingVersion))return;
+    var versionChanged=incomingVersion!==extVersion;
+    extVersion=incomingVersion;
+    if(!extOk){extOk=true;onExtReady()}
+    else if(versionChanged)onExtReady();
+    return;
+  }
+  // 其他消息必须携带正确 nonce
+  if(d.nonce!==MSG_NONCE)return;
+  if(d.type==='qimai-session-expired'){
+    if(!st.ok)return;
+    ++credentialVerifyId;credentialVerifying=false;st.ok=false;
+    if(st.busy)st.stop=true;
+    document.getElementById('bS').disabled=true;
+    setEb('sy','七麦登录需要恢复，已保留输入和结果 <button type="button" onclick="retryQimaiConnection()">重新连接</button>','待重连');
+    return;
+  }
+  if(d.type==='qimai-login-opened'){
+    var loginResponse=d.response||{};
+    if(loginResponse.success){
+      if(st.ok)return;
+      setEb('sy','<strong>需要登录七麦</strong> · 登录页已打开，登录后自动返回','等待登录');
+      showMsg('inf','七麦登录页已打开，请完成登录；登录成功后会自动返回本页，采集所需的七麦后台页会按需打开并自动关闭。');
+    }else{
+      credentialLaunchStarted=false;
+      window.__qimaiLoginInFlight=false;
+      setEb('er','<strong>七麦登录页打开失败</strong> · 请重试或手动打开 qimai.cn','打开失败');
+      showMsg('er','打开七麦登录页失败：'+(loginResponse.error||'扩展后台无响应')+'。请确认扩展已启用后重试。');
+    }
+  }
+  if(d.type==='credentials'){
+    var c=d.credentials;
+    if(d.restriction)qimaiRestriction=d.restriction;
+    if(c&&c.cookie){
+      var cookieChanged=c.cookie!==st.cookie;
+      st.cookie=c.cookie;st.token=c.token;
+      // analysis 每次请求都会变化；签名更新不代表登录状态变化。
+      if(qimaiRestriction)showQimaiRestriction(qimaiRestriction);
+      else if(cookieChanged||(!st.ok&&!credentialVerifying))onCred(d.verifiedAt);
+    }else onMissingCredentials();
+  }
+  if(d.type==='extension-files'){var efCb=window.__extFilesCb;window.__extFilesCb=null;if(efCb)efCb(d.response)}
+  if(d.type==='proxy-response'&&d.requestId){var cb=pxCb[d.requestId];if(cb){cb(d.response);delete pxCb[d.requestId]}}
+});
+
+function onExtReady(){
+  if(!extVerOk(extVersion)){
+    document.getElementById('bS').disabled=true;
+    document.getElementById('sb').classList.add('show');
+    var updateText='扩展版本 '+(extVersion||'未知')+' 与部署版本 '+EXPECTED_EXTENSION_VERSION+' 不一致，已暂停使用。请下载最新扩展并在扩展管理页重新加载后再使用。';
+    showMsg('er',updateText);
+    renderSteps();
+    if(!versionUpdateNotified){versionUpdateNotified=true;setTimeout(function(){window.alert('发现扩展更新\n\n'+updateText)},0)}
+    return;
+  }
+  document.getElementById('sb').classList.remove('show');
+  setEb('ok','<strong>扩展已连接</strong> · 正在检查七麦凭证 '+(extVersion||''),'检查中');
+  touchQimaiConnection();
+  window.postMessage({source:'qimai-tool',type:'request-credentials',nonce:MSG_NONCE,extensionVersion:EXPECTED_EXTENSION_VERSION},'*');
+  var stage=localStorage.getItem('qimaiSetupStage');
+  // 不再要求"固定扩展"：安装完成后直接进入凭证获取流程，且不刷新页面
+  if(stage==='waiting-install'){
+    localStorage.setItem('qimaiSetupStage','waiting-credentials');
+
+  }
+  if(stage==='waiting-credentials')setEb('sy','<strong>正在获取七麦凭证</strong> · 已自动打开 qimai.cn 并尝试搜索','自动获取中');
+}
+// 凭证策略：已获取 → 什么都不做（也不刷新）；未获取 → 自动刷新一次；刷新后仍未获取 → 打开七麦登录页，
+// 登录成功后由扩展自动返回本页，保留七麦页用于官方客户端请求。
+var QIMAI_LOGIN_RELOAD_KEY='qimaiLoginAutoReloaded';
+function ensureQimaiLogin(){
+  if(qimaiRestriction){showQimaiRestriction(qimaiRestriction);return}
+  if(st.ok)return;                                  // 凭证已就绪：不刷新、不打扰
+  if(window.__qimaiLoginInFlight)return;             // 登录流程进行中：绝不重复触发（曾导致连开 5 个七麦页）
+  if(localStorage.getItem('qimaiSetupStage')==='waiting-install')return;
+  window.__qimaiLoginInFlight=true;
+  credentialLaunchStarted=true;
+  localStorage.setItem('qimaiSetupStage','waiting-credentials');
+  setEb('sy','<strong>需要登录七麦</strong> · 正在打开登录页…','正在打开');
+  showMsg('inf','正在打开七麦页以恢复登录，当前输入和结果会保留。');
+  window.postMessage({source:'qimai-tool',type:'ensure-qimai-login',nonce:MSG_NONCE,extensionVersion:EXPECTED_EXTENSION_VERSION,toolUrl:location.href},'*');
+}
+function onMissingCredentials(){ensureQimaiLogin()}
+function hasCollectedData(){return !!(st.res&&Object.keys(st.res).length)}
+// 连接正常时不再整页刷新：避免丢失已输入的品类关键词。只做无刷新的状态探测。
+function refreshOnceWhenEmpty(){
+  if(!st.ok||!extVerOk(extVersion))return;
+  window.postMessage({source:'qimai-tool',type:'request-credentials',nonce:MSG_NONCE,extensionVersion:EXPECTED_EXTENSION_VERSION},'*');
+}
+function touchQimaiConnection(){
+  if(!extOk||!extVerOk(extVersion)||(document.visibilityState!=='visible'&&!st.busy))return;
+  window.postMessage({source:'qimai-tool',type:'qimai-session-touch',nonce:MSG_NONCE,extensionVersion:EXPECTED_EXTENSION_VERSION},'*');
+}
+setInterval(touchQimaiConnection,60000);
+window.addEventListener('pageshow',touchQimaiConnection);
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'&&extOk&&extVerOk(extVersion)){
+    touchQimaiConnection();
+    if(st.cookie&&!st.busy&&!credentialVerifying&&Date.now()-credentialValidatedAt>=5*60*1000)onCred();
+    window.postMessage({source:'qimai-tool',type:'check-extension',nonce:MSG_NONCE,extensionVersion:EXPECTED_EXTENSION_VERSION},'*');
+    if(!st.ok&&!credentialLaunchStarted)window.postMessage({source:'qimai-tool',type:'request-credentials',nonce:MSG_NONCE,extensionVersion:EXPECTED_EXTENSION_VERSION},'*');
+  }
+});
+var credentialVerifyId=0,credentialVerifying=false,credentialVerificationPromise=null,credentialValidatedAt=0,credentialValidationCookie=null;
+function showQimaiRestriction(restriction){
+  qimaiRestriction=restriction;
+  try{localStorage.setItem(QIMAI_RESTRICTION_KEY,JSON.stringify(restriction))}catch(e){}
+  ++credentialVerifyId;credentialVerifying=false;st.ok=false;
+  if(st.busy)st.stop=true;
+  document.getElementById('bS').disabled=true;
+  var waiting=restriction.until>Date.now();
+  var time=new Date(restriction.until).toLocaleTimeString();
+  var text='<strong>七麦暂时限制访问（10605）</strong> · 凭证已保留。'+
+    (waiting?'请于 '+esc(time)+' 后重试':'等待时间已到，可重新验证')+
+    ' <button type="button" onclick="retryQimaiConnection()"'+(waiting?' disabled':'')+'>重新验证</button>';
+  setEb('sy',text,waiting?'等待恢复':'等待重试');
+  if(restrictionDisplayTimer)clearTimeout(restrictionDisplayTimer);
+  if(waiting)restrictionDisplayTimer=setTimeout(function(){restrictionDisplayTimer=null;showQimaiRestriction(restriction)},restriction.until-Date.now()+50);
+}
+function retryQimaiConnection(){
+  if(qimaiRestriction&&qimaiRestriction.until>Date.now()){showQimaiRestriction(qimaiRestriction);return}
+  qimaiRestriction=null;
+  try{localStorage.removeItem(QIMAI_RESTRICTION_KEY)}catch(e){}
+  onCred();
+}
+function onCred(verifiedAt){
+  if(credentialVerificationPromise&&credentialValidationCookie===st.cookie)return credentialVerificationPromise;
+  credentialValidationCookie=st.cookie;
+  if(qimaiRestriction){showQimaiRestriction(qimaiRestriction);return}
+  var verifyId=++credentialVerifyId;
+  credentialVerifying=true;
+  st.ok=false;
+  document.getElementById('bS').disabled=true;
+  setEb('sy','<strong>凭证已同步</strong> · 正在验证...','验证中');
+  var verificationPromise=(verifiedAt>0&&Date.now()-verifiedAt>=0&&Date.now()-verifiedAt<5*60*1000?Promise.resolve():verify()).then(function(){
+    if(verifyId===credentialVerifyId){
+      credentialVerifying=false;
+      st.ok=true;credentialValidatedAt=Date.now();
+      window.postMessage({source:'qimai-tool',type:'qimai-auth-confirmed',nonce:MSG_NONCE,extensionVersion:EXPECTED_EXTENSION_VERSION},'*');
+      credentialLaunchStarted=false;
+      sessionStorage.removeItem(QIMAI_LOGIN_RELOAD_KEY);
+      window.__qimaiLoginInFlight=false;
+      setEb('ok','<strong>✅ 登录成功！</strong> · 可直接开始采集','已就绪');
+      document.getElementById('bS').disabled=false;
+      localStorage.removeItem('qimaiSetupStage');
+      sessionStorage.removeItem(QIMAI_LOGIN_RELOAD_KEY);
+      // 保持用户当前滚动位置，不在凭证状态更新时抢夺页面滚动。
+      return true;
+    }
+    return false;
+  }).catch(function(e){if(verifyId===credentialVerifyId){
+    credentialVerifying=false;st.ok=false;document.getElementById('bS').disabled=true;
+    if(e.code===10605){showQimaiRestriction({code:10605,until:e.retryAt||Date.now()+1800000,message:e.message});return}
+    setEb('sy','⚠️ 连接验证失败: '+esc(e.message||'请求失败')+' <button type="button" onclick="retryQimaiConnection()">重新连接</button>','待检查');
+    if(e.authRequired)ensureQimaiLogin();
+  }return false;}).finally(function(){
+    if(credentialVerificationPromise===verificationPromise)credentialVerificationPromise=null;
+  });
+  credentialVerificationPromise=verificationPromise;
+  return verificationPromise;
+}
+function setEb(type,txt,s){
+  var b=document.getElementById('eb');b.classList.add('show');b.classList.remove('sy');
+  if(type==='sy')b.classList.add('sy');
+  document.getElementById('ebT').innerHTML=txt;
+  document.getElementById('ebS').textContent=s;
+}
+
+// ===== 代理 API（扩展调用七麦页面官方客户端，为每次请求生成签名） =====
+function pxApi(url){return new Promise(function(res,rej){
+  var id='p'+(++pxId);
+  var timer=setTimeout(function(){if(pxCb[id]){delete pxCb[id];rej(new Error('七麦连接恢复或请求超时，请重试'))}},65000);
+  pxCb[id]=function(r){clearTimeout(timer);if(r&&r.success){res(r.data)}else{
+    var error=new Error(r&&r.error?r.error:'请求失败');error.code=r&&Number(r.code);error.retryAt=r&&r.retryAt;error.authRequired=r&&r.authRequired;if(error.authRequired){st.ok=false;ensureQimaiLogin()}rej(error);
+  }};
+  window.postMessage({source:'qimai-tool',type:'proxy-api',nonce:MSG_NONCE,extensionVersion:EXPECTED_EXTENSION_VERSION,requestId:id,request:{url:url}},'*');
+})}
+function pxBinary(url){return new Promise(function(res,rej){
+  if(/^\/\//.test(url))url='https:'+url;
+  else if(/^http:\/\//i.test(url))url='https://'+url.slice(7);
+  else if(/^\//.test(url))url='https://www.qimai.cn'+url;
+  var id='p'+(++pxId);
+  pxCb[id]=function(r){if(r&&r.success){res(r.data)}else{rej(new Error(r&&r.error?r.error:'图片请求失败'))}};
+  window.postMessage({source:'qimai-tool',type:'proxy-binary',nonce:MSG_NONCE,extensionVersion:EXPECTED_EXTENSION_VERSION,requestId:id,request:{url:url}},'*');
+  setTimeout(function(){if(pxCb[id]){delete pxCb[id];rej(new Error('图片请求超时'))}},20000);
+})}
+
+// ===== 浏览器安装步骤 =====
+var curBr='chrome';
+var iSteps=[
+    {t:'保存扩展文件夹',d:'点下方按钮选择保存位置，网页会直接创建完整扩展文件夹；同一份文件夹在 Chrome / Edge 等 Chromium 内核浏览器通用，无需解压。',a:'dl'},
+    {t:'打开扩展管理页',d:'复制管理页地址后粘贴到浏览器地址栏并回车。',m:'open'},
+    {t:'开启开发者模式',d:'Chrome：扩展管理页右上角「开发者模式」；Edge：左侧「开发人员模式」。'},
+    {t:'加载扩展',d:'Chrome 点「加载已解压的扩展程序」；Edge 点「加载解压缩的扩展」→ 选择刚保存的文件夹。'},
+    {t:'打开七麦（备用）',d:'若未自动打开，可点击此按钮。',u:'https://www.qimai.cn/',l:'打开 qimai.cn'}
+  ];
+// 已取消浏览器选择：保存出来的文件夹对 Chrome / Edge 等 Chromium 内核浏览器通用
+function switchBr(){renderSteps()}
+function renderSteps(){
+  var tabs=document.getElementById('bTabs');
+  if(tabs){tabs.innerHTML='';tabs.style.display='none'}   // 浏览器选择已取消
+  var el=document.getElementById('steps');el.innerHTML='';
+  iSteps.forEach(function(s,i){
+    var d=document.createElement('div');d.className='step';
+    var h='<strong>'+s.t+'</strong>';
+    if(s.c)h+='<br><code>'+s.c+'</code>';
+    if(s.d)h+='<br><span>'+s.d+'</span>';
+    d.innerHTML='<div class="num">'+(i+1)+'</div><div class="b">'+h+'</div>';
+    var body=d.querySelector('.b');
+    if(s.a==='dl'){var dl=document.createElement('button');dl.className='dl';dl.textContent='📁 直接保存完整扩展（无需解压）';dl.onclick=dlExt;body.appendChild(dl)}
+    if(s.m==='open'){var om=document.createElement('button');om.className='dl';om.textContent='📋 复制扩展管理页地址';om.onclick=openManagerOneClick;body.appendChild(om)}
+    if(s.u){var op=document.createElement('button');op.className='dl';op.textContent='↗ '+(s.l||s.u);op.onclick=function(){openGuideUrl(s.u)};body.appendChild(op)}
+    el.appendChild(d);
+  });
+}
+// 当前浏览器对应的扩展管理页地址
+function browserExtensionsUrl(){
+  var ua=navigator.userAgent||'';
+  if(/Edg\//.test(ua))return 'edge://extensions/';
+  if(/OPR\//.test(ua))return 'opera://extensions/';
+  if(/Brave/.test(ua))return 'brave://extensions/';
+  if(/Vivaldi/.test(ua))return 'vivaldi://extensions/';
+  return 'chrome://extensions/';
+}
+// 浏览器禁止网页跳转内部地址，因此只复制地址，由用户粘贴到地址栏。
+function openManagerOneClick(){
+  // 浏览器禁止网页跳转 chrome:// 内部地址：扩展已连接时由扩展代开（直达本扩展详情，便于重新加载）；
+  // 未连接时降级为复制地址 + 手动粘贴。两种情况都同时复制一份地址兜底。
+  var target=browserExtensionsUrl();
+  var proceed=window.confirm('即将打开扩展管理页：'+target+'\n\n若只是要更新扩展，打开后点本扩展卡片上的「重新加载」即可。\n\n确认打开吗？');
+  if(!proceed)return;
+  copyText(target).catch(function(){});
+  if(extOk){
+    window.postMessage({source:'qimai-tool',type:'open-extension-manager',nonce:MSG_NONCE,targetUrl:target},'*');
+    showMsg('inf','已请求扩展打开扩展管理页；若未打开，请把已复制的地址粘贴到地址栏。');
+  }else{
+    showMsg('inf','扩展尚未连接，无法代开。已复制地址：'+target+'，请粘贴到浏览器地址栏并回车。');
+  }
+}
+function openGuideUrl(url){
+  if(url.indexOf('://extensions')>-1||url.indexOf('about:')===0){
+    localStorage.setItem('qimaiSetupStage','waiting-install');
+    copyText(url).then(function(){
+      showMsg('inf','网址已复制，请粘贴到地址栏并回车：'+url);
+    });
+    return;
+  }
+  window.open(url,'_blank','noopener');
+}
+function copyText(text){
+  if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(text).catch(function(){fallbackCopy(text)});
+  fallbackCopy(text);return Promise.resolve();
+}
+function fallbackCopy(text){var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}
+function showSetupModal(title,text,confirmText,onConfirm,cancelText){
+  document.getElementById('setupTitle').textContent=title;
+  document.getElementById('setupText').textContent=text;
+  var modal=document.getElementById('setupModal'),confirm=document.getElementById('setupConfirm'),cancel=document.getElementById('setupCancel');
+  confirm.textContent=confirmText||'继续';
+  cancel.textContent=cancelText||'稍后处理';
+  confirm.onclick=function(){modal.classList.remove('show');if(onConfirm)onConfirm()};
+  modal.classList.add('show');
+}
+// 已不再要求"固定扩展"：如需调用则直接进入凭证流程，且不刷新页面（避免丢失已输入关键词）
+function showPinnedPrompt(){
+  localStorage.setItem('qimaiSetupStage','waiting-credentials');
+  window.postMessage({source:'qimai-tool',type:'start-onboarding',nonce:MSG_NONCE,extensionVersion:EXPECTED_EXTENSION_VERSION,toolUrl:location.href},'*');
+}
+
+// ===== 直接保存未解压扩展文件夹；旧浏览器回退为 ZIP =====
+
+// ===== 保存扩展文件夹：进度浮层（避免等待过久被误判为"没有下载"）=====
+var extSaveBusy=false,extProgressHideTimer=null;
+function extProgressShow(title){var el=document.getElementById('extProgress');if(!el)return;clearTimeout(extProgressHideTimer);document.getElementById('extProgressTitle').textContent=title||'正在保存扩展文件夹';document.getElementById('extProgressBar').style.width='0%';document.getElementById('extProgressText').textContent='准备中…';el.hidden=false}
+function extProgressSet(done,total,text,phase){var el=document.getElementById('extProgress');if(!el)return;var ratio=Math.min(1,Math.max(0,done/Math.max(1,total))),percent=Math.round(phase==='download'?ratio*50:50+ratio*50);document.getElementById('extProgressBar').style.width=percent+'%';document.getElementById('extProgressText').textContent=(text||'')+'（'+done+'/'+total+'） · '+percent+'%'}
+async function extProgressDone(text,total){var el=document.getElementById('extProgress');if(!el)return;document.getElementById('extProgressTitle').textContent='扩展文件夹保存完成';extProgressSet(total,total,text||'完成');await new Promise(function(resolve){setTimeout(resolve,350)});clearTimeout(extProgressHideTimer);extProgressHideTimer=setTimeout(function(){el.hidden=true},1500)}
+function extProgressFail(text){var el=document.getElementById('extProgress');if(!el)return;clearTimeout(extProgressHideTimer);document.getElementById('extProgressText').textContent='失败：'+text;extProgressHideTimer=setTimeout(function(){el.hidden=true},2600)}
+
+async function fetchExtensionFile(base,name){
+  var lastError;
+  for(var attempt=1;attempt<=3;attempt++){
+    var controller=typeof AbortController==='function'?new AbortController():null;
+    var timer=controller?setTimeout(function(){controller.abort()},15000):null;
+    try{
+      var url=base+name+'?v='+encodeURIComponent(EXPECTED_EXTENSION_VERSION);
+      var response=await fetch(url,{cache:'no-store',signal:controller?controller.signal:undefined});
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      var blob=await response.blob();
+      if(!blob.size)throw new Error('文件内容为空');
+      if(timer)clearTimeout(timer);
+      return blob;
+    }catch(e){
+      if(timer)clearTimeout(timer);
+      lastError=e;
+      if(attempt<3)await new Promise(function(resolve){setTimeout(resolve,attempt*350)});
+    }
+  }
+  throw new Error('扩展资源下载失败：'+name+'（已重试 3 次，'+(lastError&&lastError.message||'网络异常')+'）');
+}
+async function fetchExtensionFiles(files,base){
+  // 在线页面始终下载部署端新版，避免旧扩展导出旧包或未响应的消息。
+  if(location.protocol==='file:'){
+    if(!extOk||!extVerOk(extVersion))throw new Error('本地页面需要连接同版本扩展才能保存。更新扩展请通过在线页面下载。');
+    extProgressSet(0,files.length,'正在经扩展读取扩展文件…','download');
+    var list=await fetchExtFilesViaExtension(files);
+    var out=[],bad=[];
+    files.forEach(function(name){
+      var f=list.filter(function(x){return x.name===name})[0];
+      if(f&&f.ok)out.push(b64ToBlob(f.base64,f.contentType));
+      else bad.push(name+((f&&f.error)?'（'+f.error+'）':''));
+    });
+    if(bad.length)throw new Error('扩展内读取失败：'+bad.join('、'));
+    return out;
+  }
+  var completed=0;
+  return Promise.all(files.map(async function(name){
+    var blob=await fetchExtensionFile(base,name);
+    completed++;
+    extProgressSet(completed,files.length,'正在并行下载扩展文件','download');
+    return blob;
+  }));
+}
+function b64ToBlob(b64,contentType){
+  var bin=atob(b64),bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return new Blob([bytes],{type:contentType||'application/octet-stream'});
+}
+function fetchExtFilesViaExtension(files){
+  return new Promise(function(resolve,reject){
+    var callback,timer;
+    window.__extFilesCb=function(r){
+      clearTimeout(timer);window.__extFilesCb=null;
+      if(r&&r.extensionVersion&&r.extensionVersion!==EXPECTED_EXTENSION_VERSION){reject(new Error('扩展版本不一致，请通过在线页面下载新版扩展'));return}
+      if(r&&r.success&&r.files)resolve(r.files);
+      else reject(new Error((r&&r.error)||'扩展无响应'));
+    };
+    callback=window.__extFilesCb;
+    timer=setTimeout(function(){if(window.__extFilesCb===callback){window.__extFilesCb=null;reject(new Error('扩展无响应，请通过在线页面下载新版扩展'))}},5000);
+    window.postMessage({source:'qimai-tool',type:'get-extension-files',nonce:MSG_NONCE,extensionVersion:EXPECTED_EXTENSION_VERSION,files:files},'*');
+  });
+}
+async function dlExt(){
+  if(extSaveBusy)return;
+  if(!window.showDirectoryPicker){
+    showMsg('er','当前页面环境不支持直接创建文件夹。请使用最新版 Chrome 或 Edge，并通过 HTTPS 页面打开本工具。');
+    return;
+  }
+  // 注意：showDirectoryPicker 必须在用户手势的有效期内调用；任何 await 之后再调用都会报
+  // "Must be handling a user gesture to show a file picker"。因此先选目录、再抓取文件内容。
+  var parent;
+  extSaveBusy=true;
+  try{
+    parent=await window.showDirectoryPicker({mode:'readwrite',startIn:'downloads'});
+  }catch(e){
+    extSaveBusy=false;
+    if(e&&e.name==='AbortError'){showMsg('inf','已取消保存扩展文件夹');return}
+    showMsg('er','保存文件夹失败：'+(e.message||e));return;
+  }
+  extProgressShow('正在保存扩展文件夹');
+  try{
+    var fs=extensionFiles();
+    extProgressSet(0,fs.length,'正在并行下载扩展文件','download');
+    var payloads=await fetchExtensionFiles(fs,'qimai-extension/');
+    var manifest=JSON.parse(await payloads[fs.indexOf('manifest.json')].text());
+    if(manifest.version!==EXPECTED_EXTENSION_VERSION)throw new Error('部署的扩展资源版本不一致，请刷新页面或重新部署完整项目后重试');
+    extProgressSet(0,fs.length,'文件读取完成，正在写入所选文件夹…');
+    var dir=await parent.getDirectoryHandle('APP数据采集助手-v'+EXPECTED_EXTENSION_VERSION,{create:true});
+    for(var j=0;j<fs.length;j++){await writeHandle(dir,fs[j],payloads[j]);extProgressSet(j+1,fs.length,'正在写入 '+fs[j]);}
+    await extProgressDone('已保存到「APP数据采集助手-v'+EXPECTED_EXTENSION_VERSION+'」文件夹',fs.length);
+    localStorage.setItem('qimaiSetupStage','waiting-install');
+    showMsg('ok','✅ 下载保存完成：APP数据采集助手-v'+EXPECTED_EXTENSION_VERSION+'。现在复制并打开扩展管理页加载它。');
+    window.alert('扩展下载保存成功！\n\n已自动创建文件夹：APP数据采集助手-v'+EXPECTED_EXTENSION_VERSION+'\n请在扩展管理页加载此文件夹。');
+  }catch(e){
+    if(e&&e.name==='AbortError'){extProgressFail('已取消');showMsg('inf','已取消保存扩展文件夹');return}
+    extProgressFail(e.message||String(e));
+    showMsg('er','保存文件夹失败：'+(e.message||e));
+  }finally{extSaveBusy=false}
+}
+function extensionFiles(){return ['manifest.json','background.js','beian-runner.js','content-beian.js','content-qimai.js','content-tool.js','diandian-api-bridge.js','diandian-api-main.js','diandian-worker.html','diandian-worker.js','icon16.png','icon48.png','icon128.png','popup.html','popup.js']}
+async function writeHandle(dir,name,data){var file=await dir.getFileHandle(name,{create:true});var out=await file.createWritable();await out.write(data);await out.close()}
+function loadZip(){return new Promise(function(res,rej){
+  if(window.JSZip)return res();
+  var s=document.createElement('script');s.src='qimai-web/jszip.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);
+})}
+function iconBlob(size){return new Promise(function(res){
+  var c=document.createElement('canvas');c.width=c.height=size;var x=c.getContext('2d');
+  var g=x.createLinearGradient(0,0,size,size);g.addColorStop(0,'#14b8a6');g.addColorStop(1,'#10b981');
+  x.fillStyle=g;
+  if(x.roundRect){x.beginPath();x.roundRect(0,0,size,size,size*0.22);x.fill()}else{x.fillRect(0,0,size,size)}
+  x.fillStyle='#fff';x.font='bold '+Math.round(size*0.55)+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('Q',size/2,size/2+size*0.04);
+  c.toBlob(res,'image/png');
+})}
+function showMsg(type,txt){var e=document.getElementById('dMsg');e.className='msg show '+type;e.textContent=txt}
+
+// ===== 渠道选择 =====
+document.querySelectorAll('.ch-i').forEach(function(el){el.addEventListener('click',function(e){if(e.target.tagName!=='INPUT'){var cb=el.querySelector('input');cb.checked=!cb.checked}el.classList.toggle('sel',el.querySelector('input').checked)})});
+
+// ===== 手动凭证 =====
+function pManual(){
+  var curEl=document.getElementById('curl'),msgEl=document.getElementById('ms');
+  if(!curEl||!msgEl){showMsg('er','当前页面已不提供手动凭证输入，请使用自动获取方式。');return}
+  var txt=curEl.value.trim();if(!txt)return;
+  try{
+    if(txt.indexOf('curl ')===0&&txt.indexOf('api.qimai.cn')>-1){
+      var m=txt.match(/(?:-b|--cookie)\s+(['"])(.*?)\1/)||txt.match(/-H\s+(['"])[Cc]ookie:\s*(.*?)\1/);
+      st.cookie=m?m[2]:'';var t=txt.match(/analysis=([^&'"\s]+)/);st.token=t?t[1]:'';
+    }else if(txt.indexOf('|||')>-1){var p=txt.split('|||');st.cookie=p[0].trim();st.token=p[1].trim()}else{st.cookie=txt}
+    if(!st.cookie||!st.token)throw new Error('未能解析出 Cookie 和 Token');
+    document.getElementById('ms').innerHTML='<span style="color:var(--g)">⏳ 验证中...</span>';
+    verify().then(function(){st.ok=true;document.getElementById('ms').innerHTML='<span style="color:var(--g)">✅ 登录成功！</span>';document.getElementById('bS').disabled=false}).catch(function(e){st.ok=false;document.getElementById('ms').innerHTML='<span style="color:#f87171">❌ '+esc(e.message)+'</span>'})
+  }catch(e){document.getElementById('ms').innerHTML='<span style="color:#f87171">❌ '+e.message+'</span>'}
+}
+
+// ===== 验证 =====
+function requireQimaiSuccess(j,label){
+  if(j&&Number(j.code)===10000)return j;
+  var code=j&&j.code,detail=j&&(j.msg||j.message||j.error)||'接口未返回具体原因';
+  var error=new Error('七麦'+label+'接口返回 '+(code==null?'未知状态':code)+'：'+String(detail).slice(0,160));
+  error.code=Number(code);throw error;
+}
+function verify(){if(!st.cookie)return Promise.reject(new Error('缺少登录凭证'));
+  return pxApi('https://api.qimai.cn/account/userinfo').then(function(j){requireQimaiSuccess(j,'账号');if(!j.userinfo||!j.userinfo.username){var e=new Error('七麦登录已过期，请重新登录');e.authRequired=true;throw e}return j})}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+async function mapLimit(items,limit,worker){
+  var next=0,results=new Array(items.length);
+  async function run(){
+    while(next<items.length){
+      var index=next++;
+      if(st.stop)throw new Error('STOP');
+      try{results[index]=await worker(items[index],index)}
+      catch(e){if(e.code===10605||e.authRequired||e.code===10602)st.stop=true;throw e}
+    }
+  }
+  var pool=[];for(var i=0;i<Math.min(limit,items.length);i++)pool.push(run());
+  var settled=await Promise.allSettled(pool);
+  var failed=settled.find(function(item){return item.status==='rejected'&&item.reason&&item.reason.code===10605})||
+    settled.find(function(item){return item.status==='rejected'&&item.reason&&(item.reason.authRequired||item.reason.code===10602)})||
+    settled.find(function(item){return item.status==='rejected'});
+  if(failed)throw failed.reason;
+  return results;
+}
+
+// ===== 采集 =====
+// 搜索结果取 API 上限（单页 50 条，最多翻 4 页 = 200 条）
+var SEARCH_MAX=200;
+async function searchApps(mk,kw){
+  var apps=[],ps=50,pages=Math.ceil(SEARCH_MAX/ps),tn=null;
+  for(var pg=1;pg<=pages;pg++){
+    if(st.stop)throw new Error('STOP');
+    var j=requireQimaiSuccess(await pxApi(SA+'?page='+pg+'&search='+encodeURIComponent(kw)+'&market='+mk),'搜索');
+    if(!Array.isArray(j.appList))throw new Error('七麦搜索接口返回的数据缺少应用列表');
+    tn=j.totalNum;var lst=j.appList||[];
+    for(var x=0;x<lst.length;x++){var i=lst[x].appInfo||{};apps.push({appId:i.appId,appName:i.appName,logo:i.icon||'',publisher:i.publisher||'-',searchRank:apps.length+1});if(apps.length>=SEARCH_MAX)break}
+    if(apps.length>=SEARCH_MAX||lst.length<ps)break;
+  }
+  return{apps:apps,totalNum:tn};
+}
+async function getAvg(appid,mk,days){
+  // 以本地时区计算：昨天为终点，向前取 days 天
+  var now=new Date();
+  var ed=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1); // 昨天 00:00 本地
+  var sd=new Date(now.getFullYear(),now.getMonth(),now.getDate()-days); // days天前 00:00 本地
+  // 本地日期格式化（不用 toISOString 避免时区偏移）
+  var fmt=function(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+  // 前后各加1天缓冲，确保 API 返回完整数据
+  var ss=new Date(sd.getTime());ss.setDate(ss.getDate()-1);
+  var ee=new Date(ed.getTime());ee.setDate(ee.getDate()+1);
+  var url=DA+'?appid='+encodeURIComponent(appid)+'&type=day&sdate='+fmt(ss)+'&edate='+fmt(ee);
+  // 接口一次返回各渠道数据；同轮采集按应用和日期复用，包括进行中的请求。
+  var cache=getAvg.cache||(getAvg.cache=new Map()),pending=cache.get(url);
+  if(!pending){
+    pending=pxApi(url).then(function(data){
+      var result=requireQimaiSuccess(data,'下载量');
+      if(!Array.isArray(result.table))throw new Error('七麦下载量接口返回的数据缺少下载量表格');
+      return result;
+    });
+    cache.set(url,pending);
+    pending.catch(function(){if(cache.get(url)===pending)cache.delete(url)});
+  }
+  var j=await pending;
+  var rows=(j.table||[]).slice(1);var tot=0,hit=0;
+  for(var i=0;i<rows.length;i++){
+    var ts=rows[i].date;
+    if(typeof ts!=='number')continue;
+    // 兼容秒级/毫秒级时间戳
+    var tsMs=ts>1e12?ts:ts*1000;
+    var rd=new Date(tsMs);
+    // 转为本地日期 00:00 进行比较
+    var dd=new Date(rd.getFullYear(),rd.getMonth(),rd.getDate());
+    if(dd>=sd&&dd<=ed){tot+=Number(rows[i][mk])||0;hit++}
+  }
+  // 日均=总量/统计天数（缺失日按0计，与"日均下载量"语义一致）
+  var avg=days>0?Math.round(tot/days*10)/10:0;
+  return{avg:avg,total:tot,startDate:fmt(sd),endDate:fmt(ed)};
+}
+var QIMAI_LOG_KEY='qimaiToolLog:v1';
+function log(m,t){
+  // 异常安全：日志渲染失败绝不能中断采集流程（曾出现 DOM 异常把整个任务打断且无任何提示）
+  try{
+    var b=document.getElementById('lb');
+    if(b){
+      var d=document.createElement('div');d.className=t||'';
+      d.textContent='['+new Date().toLocaleTimeString()+'] '+m;
+      b.appendChild(d);b.scrollTop=b.scrollHeight;
+    }else{try{console.log('[qimai] '+m)}catch(e2){}}
+  }catch(e){try{console.warn('[qimai] log 渲染失败',e)}catch(e2){}}
+  saveLog();
+}
+function saveLog(){try{var b=document.getElementById('lb');if(b)localStorage.setItem(QIMAI_LOG_KEY,b.innerHTML.slice(-60000))}catch(e){}}
+function restoreLog(){try{var raw=localStorage.getItem(QIMAI_LOG_KEY);if(!raw)return;var b=document.getElementById('lb');if(b){b.innerHTML=raw;b.scrollTop=b.scrollHeight}}catch(e){}}
+function clearSavedLog(){try{localStorage.removeItem(QIMAI_LOG_KEY)}catch(e){}}
+
+function normalizeKeywords(value){
+  var seen={};
+  return String(value||'').split(/[\s,，、;；|/\\]+/).map(function(item){return item.trim()}).filter(function(item){
+    if(!item||seen[item])return false;
+    seen[item]=true;
+    return true;
+  });
+}
+function startC(confirmed){
+  if(st.busy){st.stop=true;log('已请求停止，正在收尾当前请求…','er');return}
+  if(qimaiRestriction){showQimaiRestriction(qimaiRestriction);return}
+  if(st.ok&&Date.now()-credentialValidatedAt>=5*60*1000){onCred().then(function(ok){if(ok)startC(confirmed)});return}
+  if(!st.ok){showMsg('er','尚未获取到七麦登录凭证，请等待上方状态栏完成登录后再开始采集。');return}
+  var kwInput=document.getElementById('kw');
+  var kws=normalizeKeywords(kwInput.value);
+  kwInput.value=kws.join('\n');
+  var chs=Array.from(document.querySelectorAll('.ch-i.sel input')).map(function(i){return i.value});
+  var tM=parseInt(document.getElementById('tM').value)||50,days=parseInt(document.getElementById('days').value)||15,olig=parseInt(document.getElementById('olig').value)||0;
+  if(!kws.length){showMsg('er','请先填写品类关键词（每行一个）后再开始采集。');var kwFocus=document.getElementById('kw');if(kwFocus)kwFocus.focus();return}
+  if(!chs.length){showMsg('er','请至少选择一个目标渠道后再开始采集。');return}
+  if(!confirmed){
+    var preview=kws.map(function(item,index){return (index+1)+'. '+item}).join('\n');
+    showSetupModal(
+      '请确认品类，共 '+kws.length+' 个',
+      '系统已将分行、空格和常用分隔符统一拆分，并整理为一行一个品类：\n\n'+preview+'\n\n确认无误后才会正式开始采集。',
+      '确认并开始采集',
+      function(){startC(true)},
+      '返回修改'
+    );
+    return;
+  }
+  st.busy=true;st.stop=false;st.days=days;st.olig=olig;st.res={};st.meta={};
+  getAvg.cache=new Map();
+  window.__qimaiTicked=false;window.__qimaiLoopStarted=false;
+  // 启动看门狗：15 秒内没有任何进度打点 → 说明采集实际没跑起来（扩展未响应/凭证失效），
+  // 自动复位按钮并给出可操作提示，避免界面永远停在“准备中”且停止按钮看似无效。
+  if(window.__qimaiWatch)clearTimeout(window.__qimaiWatch);
+  window.__qimaiWatch=setTimeout(function(){
+    if(!st.busy)return;
+    var diag='诊断：品类 '+kws.length+'、渠道 '+chs.length+'、组合 '+combos.length
+      +'、登录态 '+(st.ok?'已就绪':'未就绪')+'、扩展 '+(extOk?('已连接 v'+extVersion):'未连接')
+      +'、token '+(st.token?'有':'无');
+    if(!window.__qimaiLoopStarted){
+      // 情形一：连采集循环都没进去 —— 基本是页面内部异常，直接复位并给出诊断
+      st.busy=false;st.stop=true;
+      log('采集循环未能启动。'+diag,'er');
+  if(!extOk)log('扩展未连接：请在 chrome://extensions 重新加载扩展（版本需 '+EXPECTED_EXTENSION_VERSION+'），并确认已开启「允许访问文件网址」。','er');
+      showMsg('er','采集没有真正启动。请把上方日志与诊断信息发我，或先重新加载扩展后重试。');
+      var b=document.getElementById('bS');if(b){b.innerHTML='🚀 开始采集';b.style.background=''}
+    }else if(!window.__qimaiTicked){
+      // 情形二：已进入循环但首个请求迟迟没回来 —— 多为扩展代理/登录/网络问题，先提示但别打断
+      log('已进入采集循环，但 15 秒内没有任何请求返回。'+diag,'er');
+      log('若稍后出现「请求超时」，请检查：扩展是否已重新加载、七麦登录是否有效。','er');
+      showMsg('er','首个请求 15 秒未返回，正在继续等待（单请求最长 30 秒）。');
+    }
+  },15000);
+  var btn=document.getElementById('bS');btn.innerHTML='⏹ 停止采集';btn.style.background='#ef4444';
+  log('开始采集：品类 '+kws.length+' 个 × 渠道 '+chs.length+' 个','ok');
+  try{
+    document.getElementById('pg').classList.add('show');document.getElementById('lb').innerHTML='';
+    document.getElementById('rs').classList.remove('show');document.getElementById('fd').classList.remove('show');
+  }catch(uiErr){log('界面初始化异常（不影响采集）：'+(uiErr.message||uiErr),'er')}
+  var combos=[];chs.forEach(function(c){kws.forEach(function(k){combos.push([c,k])})});var tot=combos.length;
+  log('组合数 '+tot+'（渠道 '+chs.join('/')+'）','');
+  (async function(){
+    window.__qimaiLoopStarted=true;
+    log('已进入采集循环，准备发起第 1 个搜索请求…','');
+    for(var idx=0;idx<combos.length;idx++){
+      if(st.stop)break;var ch=combos[idx][0],kw=combos[idx][1],key=ch+'|'+kw;
+      var apps=null;
+      try{
+        log('搜索 '+key);updPG(idx/tot,'搜索 '+key);
+        var r=await searchApps(MK[ch],kw);var apps=r.apps,tn=r.totalNum,fail=0,di={},completed=0;
+        log('命中 '+apps.length+' 个应用，正在并发获取下载量…');
+        await mapLimit(apps,6,async function(app){
+          try{var d=await getAvg(app.appId,MK[ch],days);app.avg30=d.avg;app.total30=d.total;di={startDate:d.startDate,endDate:d.endDate}}
+          catch(e){if(e.message==='STOP'||e.code===10605||e.authRequired||e.code===10602)throw e;fail++;app.avg30=0;app.total30=0;if(fail===1)log('下载量获取失败：'+e.message,'er')}
+          completed++;updPG((idx+(apps.length?completed/apps.length:1))/tot,'下载量 '+key+'：'+completed+'/'+apps.length);
+        });
+        // 寡头过滤：仅在勾选「剔除寡头」时生效（默认全部保留，保证采集完整）
+        var before=apps.length;
+        var cull=!!(document.getElementById('cullOlig')&&document.getElementById('cullOlig').checked);
+        if(cull)apps=apps.filter(function(a){return a.avg30<olig});
+        var filtered=before-apps.length;
+        apps.sort(function(a,b){return b.avg30-a.avg30});st.res[key]=apps.slice(0,tM);st.meta[key]={totalNum:tn,fetched:before,fail:fail,filtered:filtered};if(di.startDate)st.meta[key].startDate=di.startDate;if(di.endDate)st.meta[key].endDate=di.endDate;saveToolState();
+        log(key+' 完成：命中 '+tn+'，取 '+before+' 个，剔除寡头 '+filtered+'，TOP1: '+(apps[0]?apps[0].appName+'（'+apps[0].avg30.toLocaleString()+'）':'-'),'ok');
+      }catch(e){
+        if(e.message==='STOP')break;
+        if(e.authRequired||e.code===10602){
+          st.stop=true;st.ok=false;
+          if(apps){st.res[key]=apps.filter(function(app){return typeof app.avg30==='number'});st.meta[key]={partial:true,error:e.message}}
+          saveToolState();log('七麦连接失效，采集已停止，已完成数据已保留：'+e.message,'er');
+          showMsg('er','七麦连接需要恢复，已完成数据已保留。请完成登录或点击上方“重新连接”后再次采集。');
+          setEb('sy','七麦连接需要恢复 <button type="button" onclick="retryQimaiConnection()">重新连接</button>','待重连');
+          document.getElementById('bS').disabled=true;
+          break;
+        }
+        if(e.code===10605){
+          if(apps){st.res[key]=apps.filter(function(app){return typeof app.avg30==='number'});st.meta[key]={partial:true,error:e.message}}
+          showQimaiRestriction({code:10605,until:e.retryAt||Date.now()+1800000,message:e.message});
+          saveToolState();log('七麦暂时限制访问，采集已暂停，已完成数据已保留。','er');break;
+        }
+        st.res[key]=null;st.meta[key]={error:e.message};log(key+' 失败: '+e.message,'er');
+      }
+      updPG((idx+1)/tot,'完成 '+(idx+1)+'/'+tot);
+    }
+    st.busy=false;btn.innerHTML='🚀 重新采集';btn.style.background='';
+    if(!st.stop){updPG(1,'全部完成！');log('🎉 全部组合采集完成！','ok');showRes()}
+    else{updPG(0,qimaiRestriction?'七麦暂时限制访问，采集已暂停':'已停止');if(hasCollectedData())showRes()}
+  })();
+}
+function updPG(p,t){
+  window.__qimaiTicked=true;
+  try{if(document.getElementById('pf'))document.getElementById('pf').style.width=(p*100)+'%';if(document.getElementById('pt'))document.getElementById('pt').textContent=t}catch(e){}
+}
+
+var chTop=null;
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+function appLogo(a){return a.logo?'<img class="app-logo" src="'+esc(a.logo)+'" alt="'+esc(a.appName||'')+'" data-name="'+esc(a.appName||'')+'" title="'+esc((a.appName||'')+'（点击查看原图大图）')+'" loading="lazy" referrerpolicy="no-referrer">':'<span class="app-logo ph">无图</span>'}
+
+// ===== 跨页面切换的状态持久化（切走再回来：输入与已生成结果都还在） =====
+var TOOL_STATE_KEY='qimaiToolState:v1';
+function saveToolState(){
+  try{
+    var res={};Object.keys(st.res||{}).forEach(function(k){if(st.res[k])res[k]=st.res[k]});
+    localStorage.setItem(TOOL_STATE_KEY,JSON.stringify({
+      kw:document.getElementById('kw').value,
+      tM:document.getElementById('tM').value,
+      days:document.getElementById('days').value,
+      olig:document.getElementById('olig').value,
+      cullOlig:!!(document.getElementById('cullOlig')&&document.getElementById('cullOlig').checked),
+      res:res,meta:st.meta||{},daysUsed:st.days
+    }));
+  }catch(e){}
+}
+function loadToolState(){
+  try{
+    var raw=localStorage.getItem(TOOL_STATE_KEY);if(!raw)return;
+    var d=JSON.parse(raw)||{};
+    if(d.kw!=null)document.getElementById('kw').value=d.kw;
+    if(d.tM!=null)document.getElementById('tM').value=d.tM;
+    if(d.days!=null)document.getElementById('days').value=d.days;
+    if(d.olig!=null)document.getElementById('olig').value=d.olig;
+    if(document.getElementById('cullOlig'))document.getElementById('cullOlig').checked=!!d.cullOlig;
+    if(d.res&&Object.keys(d.res).length){
+      st.res=d.res;st.meta=d.meta||{};st.days=Number(d.daysUsed||st.days||30);
+      showRes(true);
+    }
+  }catch(e){}
+}
+function showRes(noScroll){
+  document.getElementById('rs').classList.add('show');document.getElementById('fd').classList.add('show');
+  if(!noScroll)document.getElementById('rs').scrollIntoView({behavior:'smooth'});
+  var rs=st.res,meta=st.meta,days=st.days,keys=Object.keys(rs),ok=keys.filter(function(k){return rs[k]});
+  var cl=['#14b8a6','#5eead4','#0ea5e9','#10b981','#f59e0b','#ec4899','#8b5cf6','#6366f1'],lb=[],da=[];
+  ok.slice(0,8).forEach(function(k){if(rs[k]&&rs[k].length>0){lb.push(k);da.push(rs[k][0].avg30)}});
+  if(chTop)chTop.destroy();chTop=new Chart(document.getElementById('mc'),{type:'bar',data:{labels:lb,datasets:[{label:'TOP1 日均下载',data:da,backgroundColor:cl.map(function(c){return c+'88'}),borderColor:cl,borderWidth:2,borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#5a7068',font:{size:10}},grid:{color:'rgba(20,184,166,.06)'}},y:{ticks:{color:'#9ab0a8',callback:function(v){return v.toLocaleString()}},grid:{color:'rgba(20,184,166,.06)'}}}}});
+  var te=document.getElementById('rt');te.innerHTML='';ok.forEach(function(k,i){var b=document.createElement('button');b.className=(i===0?'active':'');b.textContent=k;b.onclick=function(){swTab(this,k)};te.appendChild(b)});
+  var pe=document.getElementById('rp');pe.innerHTML='';
+  ok.forEach(function(k,i){var apps=rs[k],m=meta[k]||{};if(!apps){pe.innerHTML+='<div class="pan'+(i===0?' active':'')+'" id="p-'+k+'"><div class="msg show er">采集失败：'+esc(m.error||'')+'</div></div>';return}
+    var h='<div class="pan'+(i===0?' active':'')+'" id="p-'+k+'"><div class="gif-result-bar"><span>实际取数 <strong>'+m.fetched+'</strong> · 失败 <strong>'+m.fail+'</strong>'+(m.startDate?' · 统计区间 '+m.startDate+' 至 '+m.endDate:'')+'</span></div><div class="tw"><table><thead><tr><th>#</th><th>APP名称</th><th>开发者</th><th>近'+days+'天日均</th><th>近'+days+'天总量</th></tr></thead><tbody>';
+    apps.forEach(function(a,ai){h+='<tr data-app-id="'+esc(a.appId||'')+'"><td><span class="rk '+(ai<3?'r'+(ai+1):'ro')+'">'+(ai+1)+'</span></td><td><div class="app-meta">'+appLogo(a)+'<span class="app-name">'+esc(a.appName)+'</span></div></td><td>'+esc(a.publisher)+'</td><td class="nc">'+a.avg30.toLocaleString()+'</td><td class="nc">'+a.total30.toLocaleString()+'</td></tr>'});
+    h+='</tbody></table></div></div>';pe.innerHTML+=h;
+  });
+  if(window.AppIconGif)window.AppIconGif.refresh();
+}
+function swTab(b,k){document.querySelectorAll('.tab button').forEach(function(x){x.classList.remove('active')});document.querySelectorAll('.pan').forEach(function(p){p.classList.remove('active')});b.classList.add('active');document.getElementById('p-'+k).classList.add('active')}
+
+// ===== 导出 Excel（将 Logo 作为图片嵌入工作表） =====
+function blobToBase64(blob){return new Promise(function(res,rej){var fr=new FileReader();fr.onload=function(){res(String(fr.result).split(',')[1])};fr.onerror=rej;fr.readAsDataURL(blob)})}
+function originalLogo(raw){
+  // 原图直存：只识别格式（扩展名 + 魔数），不做任何解码/缩放/重编码，字节与源图完全一致
+  if(!raw||!raw.base64)throw new Error('Logo 原图为空');
+  var type=String(raw.contentType||'').split(';')[0].toLowerCase(),ext='';
+  var types={'image/png':'png','image/jpeg':'jpg','image/jpg':'jpg','image/gif':'gif','image/webp':'webp','image/bmp':'bmp','image/svg+xml':'svg'};
+  ext=types[type]||'';
+  if(!ext){
+    var head=atob(String(raw.base64).slice(0,32));
+    if(head.slice(1,4)==='PNG'){ext='png';type='image/png'}
+    else if(head.slice(0,3)==='GIF'){ext='gif';type='image/gif'}
+    else if(head.charCodeAt(0)===255&&head.charCodeAt(1)===216){ext='jpg';type='image/jpeg'}
+    else if(head.slice(0,4)==='RIFF'&&head.slice(8,12)==='WEBP'){ext='webp';type='image/webp'}
+    else throw new Error('不支持的 Logo 原图格式：'+(type||'未知'));
+  }
+  return {base64:raw.base64,ext:ext,contentType:type};
+}
+function imageSize(base64){
+  // 仅解析文件头取“原始分辨率”，不解码像素（无 canvas、零内存开销）
+  var head=atob(String(base64).slice(0,80));
+  function be(o,n){var v=0;for(var i=0;i<n;i++)v=v*256+head.charCodeAt(o+i);return v}
+  function le(o,n){var v=0;for(var i=n-1;i>=0;i--)v=v*256+head.charCodeAt(o+i);return v}
+  if(head.slice(1,4)==='PNG')return {w:be(16,4),h:be(20,4)};
+  if(head.charCodeAt(0)===255&&head.charCodeAt(1)===216){
+    var o=2;
+    while(o+9<head.length){
+      if(head.charCodeAt(o)!==255){o++;continue}
+      var marker=head.charCodeAt(o+1),len=head.charCodeAt(o+2)*256+head.charCodeAt(o+3);
+      if(marker>=0xC0&&marker<=0xCF&&marker!==0xC4&&marker!==0xC8&&marker!==0xCC)
+        return {w:head.charCodeAt(o+7)*256+head.charCodeAt(o+8),h:head.charCodeAt(o+5)*256+head.charCodeAt(o+6)};
+      o+=2+len;
+    }
+    return null;
+  }
+  if(head.slice(0,3)==='GIF')return {w:le(6,2),h:le(8,2)};
+  if(head.slice(0,4)==='RIFF'&&head.slice(8,12)==='WEBP'){
+    var f=head.slice(12,16);
+    if(f==='VP8 '){var w=le(26,2)&0x3fff,h=le(28,2)&0x3fff;return {w:w,h:h}}
+    if(f==='VP8L'){var b1=head.charCodeAt(22),b2=head.charCodeAt(23),b3=head.charCodeAt(24);
+      var w=1+(((b1&0x3f)<<8)|head.charCodeAt(21)),h=1+(((b3&0xf)<<10)|(b2<<2)|((b1&0xc0)>>6));return {w:w,h:h}}
+    if(f==='VP8X'){return {w:1+(head.charCodeAt(24)|(head.charCodeAt(25)<<8)|(head.charCodeAt(26)<<16)),
+      h:1+(head.charCodeAt(27)|(head.charCodeAt(28)<<8)|(head.charCodeAt(29)<<16))}}
+  }
+  return null;
+}
+// 常见 CDN 缩略图模式 → 高清变体候选（全部失败由 pickBestLogo 回退原始 URL）
+function upgradeLogoCandidates(url){
+  var out=[],u=String(url||'');
+  function push(c){if(c&&c!==u&&out.indexOf(c)<0)out.push(c)}
+  var m=u.match(/[_-]\d{2,4}x\d{2,4}(?=\.|_|$)/);
+  if(m){push(u.replace(m[0],''));push(u.replace(m[0],m[0].replace(/\d+x\d+/,'750x750')))}
+  var m2=u.match(/([?&])x-oss-process=image\/resize[^&]*/);
+  if(m2)push(u.replace(m2[0],''));
+  var m3=u.match(/([?&])(w|width)=\d{2,4}(&|$)/);
+  if(m3)push(u.replace(m3[0],m3[1]));
+  var m4=u.match(/\/\d{2,4}x\d{2,4}\//);
+  if(m4)push(u.replace(m4[0],'/0x0/'));
+  return out;
+}
+var LOGO_MIN_GOOD=200;  // 认定为“足够清晰”的最小边长
+function pickBestLogo(url){
+  // 高清变体优先；命中“足够清晰”即用；否则回退原始 URL（保证任何情况下都能拿到图）
+  var cands=upgradeLogoCandidates(url);
+  var attempt=function(u){return pxBinary(u).then(function(r){return originalLogo(r)})};
+  var chain=Promise.resolve(null),lastErr=null;
+  cands.forEach(function(c){
+    chain=chain.then(function(prev){
+      if(prev)return prev;
+      return attempt(c).then(function(r){
+        var size=imageSize(r.base64);
+        if(size&&Math.max(size.w,size.h)>=LOGO_MIN_GOOD)return r;
+        return null;
+      }).catch(function(e){lastErr=e;return null});
+    });
+  });
+  return chain.then(function(prev){
+    if(prev)return prev;
+    return attempt(url).catch(function(e){throw lastErr||e});
+  });
+}
+
+function logLogoStats(map){
+  // 分辨率统计：直接读文件头，确认“来源图本身的分辨率”
+  var n=0,minS=1e9,maxS=0,sum=0;
+  Object.keys(map).forEach(function(url){
+    var src=map[url];if(!src)return;
+    var size=imageSize(src.base64);if(!size)return;
+    n++;var s=Math.max(size.w,size.h);sum+=s;
+    if(s<minS)minS=s;if(s>maxS)maxS=s;
+  });
+  if(!n){log('未取得任何 Logo，无法统计分辨率。');return}
+  log('Logo 原始分辨率：最小 '+minS+'px / 平均 '+Math.round(sum/n)+'px / 最大 '+maxS+'px（共 '+n+' 张）');
+  if(maxS<=100)log('注意：来源图标本身就是小尺寸缩略图（最大 '+maxS+'px）——放大显示会发虚，这是来源限制而非导出压缩。');
+}
+async function fetchLogoMap(urls,onProgress){
+  // 并发与风控：6 路并发 + 首轮 60-150ms 抖动间隔；失败进重试扫轮（2 轮、2 路、退避 300-800ms）。
+  var LOGO_CONCURRENCY=6,RETRY_SWEEPS=2;
+  var map={},errors=[],total=urls.length;
+  var pending=urls.slice();
+  for(var sweep=0;sweep<=RETRY_SWEEPS;sweep++){
+    var list=pending;pending=[];
+    var next=0,done=0;
+    async function worker(){
+      while(next<list.length){
+        var url=list[next++];
+        try{
+          if(sweep>0)await sleep(300+Math.floor(Math.random()*500));
+          map[url]=await pickBestLogo(url);
+        }catch(e){
+          pending.push(url);
+          if(sweep===RETRY_SWEEPS)errors.push({url:url,error:e.message||String(e)});
+        }
+        done++;onProgress(done,list.length);
+        if(sweep===0&&next<list.length)await sleep(60+Math.floor(Math.random()*90));
+      }
+    }
+    var workers=[];for(var i=0;i<Math.min(LOGO_CONCURRENCY,list.length);i++)workers.push(worker());
+    await Promise.all(workers);
+    if(!pending.length)break;
+  }
+  return {map:map,errors:errors};
+}
+function drawingXml(items){
+  var body=items.map(function(item,i){
+    var row=item.row;
+    return '<xdr:oneCellAnchor><xdr:from><xdr:col>1</xdr:col><xdr:colOff>95250</xdr:colOff><xdr:row>'+row+'</xdr:row><xdr:rowOff>47625</xdr:rowOff></xdr:from><xdr:ext cx="360000" cy="360000"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="'+(i+1)+'" name="APP Logo '+(i+1)+'"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId'+(i+1)+'"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="360000" cy="360000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>';
+  }).join('');
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+body+'</xdr:wsDr>';
+}
+async function embedLogos(zip,sheets,logoMap){
+  var media={},mediaSeq=0,content=await zip.file('[Content_Types].xml').async('string');
+  // 原图可能是 png/jpg/webp/gif…：按实际用到的扩展名逐一注册 Content-Type（不再统一转 png）
+  Object.keys(logoMap).forEach(function(url){
+    var source=logoMap[url];if(!source)return;
+    if(content.indexOf('Extension="'+source.ext+'"')<0)content=content.replace('</Types>','<Default Extension="'+source.ext+'" ContentType="'+source.contentType+'"/></Types>');
+  });
+  for(var s=0;s<sheets.length;s++){
+    var sheet=sheets[s],items=[];
+    for(var a=0;a<sheet.apps.length;a++){
+      var app=sheet.apps[a];
+      if(!app.logo||!logoMap[app.logo])continue;
+      if(!media[app.logo]){
+        var source=logoMap[app.logo],name='image'+(++mediaSeq)+'.'+source.ext;media[app.logo]={name:name};
+        zip.file('xl/media/'+name,source.base64,{base64:true});   // 原始字节原样写入，不做二次编码
+      }
+      items.push({row:a+1,media:media[app.logo].name});
+    }
+    if(!items.length)continue;
+    var drawingIndex=s+1,drawingName='drawing'+drawingIndex+'.xml';
+    zip.file('xl/drawings/'+drawingName,drawingXml(items));
+    var relationships=items.map(function(item,i){return '<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/'+item.media+'"/>'}).join('');
+    zip.file('xl/drawings/_rels/'+drawingName+'.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+relationships+'</Relationships>');
+    var sheetPath='xl/worksheets/sheet'+sheet.sheetIndex+'.xml',sheetXml=await zip.file(sheetPath).async('string');
+    if(sheetXml.indexOf('xmlns:r=')<0)sheetXml=sheetXml.replace('<worksheet ','<worksheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ');
+    sheetXml=sheetXml.replace('</worksheet>','<drawing r:id="rId1"/></worksheet>');zip.file(sheetPath,sheetXml);
+    zip.file('xl/worksheets/_rels/sheet'+sheet.sheetIndex+'.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/'+drawingName+'"/></Relationships>');
+    content=content.replace('</Types>','<Override PartName="/xl/drawings/'+drawingName+'" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>');
+  }
+  zip.file('[Content_Types].xml',content);
+}
+function saveXlsx(blob,name){var a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(url)},1000)}
+async function dlXlsx(){
+  if(st.exporting)return;st.exporting=true;
+  var btn=document.getElementById('exportBtn'),oldText=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='准备 Logo...'}
+  try{
+    await loadZip();
+    var rs=st.res,days=st.days,keys=Object.keys(rs).filter(function(k){return rs[k]}),urls=[];
+    keys.forEach(function(k){rs[k].forEach(function(a){if(a.logo&&urls.indexOf(a.logo)<0)urls.push(a.logo)})});
+    var logoResult=await fetchLogoMap(urls,function(done,total){if(btn)btn.textContent='下载 Logo '+done+'/'+total});
+    var logoMap=logoResult.map;
+    log('Logo 管线 v2：原图直存（无重编码）');
+    logLogoStats(logoMap);
+    var wb=XLSX.utils.book_new(),sheets=[];
+    var ws0=XLSX.utils.aoa_to_sheet([['七麦数据 · 安卓渠道品类APP近'+days+'天日均下载量Top榜'],[],['数据来源：七麦数据（qimai.cn）'],['生成时间：'+new Date().toLocaleString()]]);ws0['!cols']=[{wch:60}];XLSX.utils.book_append_sheet(wb,ws0,'说明');
+    keys.forEach(function(key,index){
+      var ch=key.split('|')[0],kw=key.split('|')[1],apps=rs[key],sn=(ch+'-'+kw).slice(0,31);
+      var data=[['排名','APP Logo','APP名称','开发者','近'+days+'天日均下载量','近'+days+'天总下载量']];
+      apps.forEach(function(a,i){data.push([i+1,logoMap[a.logo]?'':(a.logo||''),a.appName,a.publisher,a.avg30,a.total30])});
+      var ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:6},{wch:9},{wch:30},{wch:28},{wch:18},{wch:16}];ws['!rows']=[{hpt:24}].concat(apps.map(function(){return{hpt:36}}));
+      XLSX.utils.book_append_sheet(wb,ws,sn);sheets.push({sheetIndex:index+2,apps:apps});
+    });
+    if(btn)btn.textContent='嵌入 Logo...';
+    var zip=await JSZip.loadAsync(XLSX.write(wb,{bookType:'xlsx',type:'array'}));await embedLogos(zip,sheets,logoMap);
+    var output=await zip.generateAsync({type:'blob',compression:'DEFLATE'});
+    var now=new Date(),ts=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'_'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0');
+    saveXlsx(output,'七麦数据_安卓渠道品类Top榜_近'+days+'天_'+ts+'.xlsx');
+    var failed=logoResult.errors.length;
+    if(failed){
+      var first=logoResult.errors[0];
+      alert('Excel 已导出；有 '+failed+' 个 Logo 下载失败，已保留图片地址。首个失败原因：'+first.error);
+    }
+  }catch(e){alert('Excel 导出失败：'+(e.message||e))}
+  finally{st.exporting=false;if(btn){btn.disabled=false;btn.textContent=oldText}}
+}
+
+// ===== 初始化 =====
+document.addEventListener('DOMContentLoaded',function(){
+  document.getElementById('setupCancel').onclick=function(){document.getElementById('setupModal').classList.remove('show')};
+  loadToolState();
+  restoreLog();
+  ['kw','tM','days','olig'].forEach(function(id){
+    var el=document.getElementById(id);if(el)el.addEventListener('change',saveToolState);
+  });
+  var ck=document.getElementById('cullOlig');if(ck)ck.addEventListener('change',saveToolState);
+  var kwEl=document.getElementById('kw');
+  if(kwEl)kwEl.addEventListener('blur',saveToolState);
+  envCheck();
+  var video=document.querySelector('.video-background video');
+  if(video&&video.play){var pr=video.play();if(pr&&pr.catch)pr.catch(function(){})}
+});
+</script>
+<div class="logo-view" id="logoView" hidden>
+  <div class="logo-view-box">
+    <div class="logo-view-head">
+      <div class="logo-view-title" id="lvTitle">Logo 原图</div>
+      <div class="logo-view-actions">
+        <button class="btn btn-s" type="button" id="lvOpen">↗ 新标签打开</button>
+        <button class="btn btn-s" type="button" id="lvDownload">⬇ 下载原图</button>
+        <button class="btn btn-s" type="button" id="lvClose">✕ 关闭（Esc）</button>
+      </div>
+      <div class="logo-view-meta" id="lvMeta">加载中…</div>
+    </div>
+    <div class="logo-view-imgwrap" id="lvWrap"><img id="lvImg" alt=""></div>
+  </div>
+</div>
+<script>
+// ===== Logo 原图查看器：点击表格 Logo 查看原图大图（支持高清变体与原图下载） =====
+(function(){
+  'use strict';
+  var cur={src:'',objectUrl:'',bytes:null,ext:'png',w:0,h:0,title:''};
+  function $(id){return document.getElementById(id)}
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+
+  function meta(text,note){
+    var el=$('lvMeta');
+    var base=cur.w?('原始分辨率 <b>'+cur.w+'×'+cur.h+'</b> px · 表格内显示 1cm×1cm'):'读取尺寸中…';
+    var src=cur.src?('来源：'+esc(cur.src.length>110?cur.src.slice(0,110)+'…':cur.src)):'';
+    el.innerHTML=base+(note?'<br><span class="logo-view-note">'+esc(note)+'</span>':'')+(src?'<br>'+src:'');
+  }
+
+  function closeLogoView(){
+    var v=$('logoView');if(!v||v.hidden)return;
+    v.hidden=true;
+    if(cur.objectUrl){URL.revokeObjectURL(cur.objectUrl);cur.objectUrl=''}
+    cur.bytes=null;cur.src='';
+  }
+
+  function showImage(url,note){
+    var img=$('lvImg'),wrap=$('lvWrap');
+    wrap.classList.remove('zoom');
+    img.onload=function(){
+      cur.w=img.naturalWidth;cur.h=img.naturalHeight;
+      meta(note||'');
+      if(cur.hd===src(url))return;
+    };
+    img.src=url;
+  }
+  function src(u){return u}
+
+  function openLogoView(srcUrl,title){
+    cur.src=srcUrl;cur.hd='';cur.bytes=null;cur.title=title||'Logo';
+    if(cur.objectUrl){URL.revokeObjectURL(cur.objectUrl);cur.objectUrl=''}
+    $('lvTitle').textContent=cur.title+' · Logo 原图';
+    var v=$('logoView');v.hidden=false;
+    showImage(srcUrl,'');
+    meta('');
+    // 高清变体：扩展已连接且存在缩略图模式时，自动尝试更大的原图
+    if(extOk&&typeof pickBestLogo==='function'&&typeof upgradeLogoCandidates==='function'&&upgradeLogoCandidates(srcUrl).length){
+      pickBestLogo(srcUrl).then(function(r){
+        if(!r||v.hidden||cur.src!==srcUrl)return;
+        var size=imageSize(r.base64);
+        var img=$('lvImg');
+        if(size&&(img.naturalWidth||0)<Math.max(size.w,size.h)){
+          var bin=atob(r.base64),bytes=new Uint8Array(bin.length);
+          for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+          if(cur.objectUrl)URL.revokeObjectURL(cur.objectUrl);
+          cur.objectUrl=URL.createObjectURL(new Blob([bytes],{type:r.contentType}));
+          cur.bytes=bytes;cur.ext=r.ext;
+          cur.hd=srcUrl;
+          showImage(cur.objectUrl,'已自动加载高清变体（'+size.w+'×'+size.h+'，原始字节）');
+        }
+      }).catch(function(){});
+    }
+  }
+
+  function downloadOriginal(){
+    if(!cur.src)return;
+    var name='logo_'+(cur.w||0)+'x'+(cur.h||0);
+    if(extOk){
+      pxBinary(cur.src).then(function(raw){
+        var r=originalLogo(raw);
+        var bin=atob(r.base64),bytes=new Uint8Array(bin.length);
+        for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+        var safeName=(cur.title||'Logo').replace(/[\\/:*?"<>|]/g,'').trim()||'Logo';
+        saveXlsx(new Blob([bytes],{type:r.contentType}),safeName+' · Logo 原图.'+r.ext);
+      }).catch(function(){window.open(cur.src,'_blank','noopener')});
+    }else{
+      window.open(cur.src,'_blank','noopener');
+    }
+  }
+
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    if(!(t&&t.closest))return;
+    if(t.closest('#lvClose')||t.id==='lvClose'){closeLogoView();return}
+    if(e.target===$('logoView')){closeLogoView();return}
+    if(t.closest('#lvOpen')){if(cur.src)window.open(cur.src,'_blank','noopener');return}
+    if(t.closest('#lvDownload')){downloadOriginal();return}
+    if(t.closest('#lvImg')){
+      var wrap=$('lvWrap');wrap.classList.toggle('zoom');
+      return;
+    }
+    var img=t.closest('img.app-logo');
+    if(img&&img.getAttribute('src')){
+      e.preventDefault();
+      openLogoView(img.getAttribute('src'),img.getAttribute('data-name')||'');
+    }
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeLogoView()});
+})();
+</script>
+</body>
+</html>
